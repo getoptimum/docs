@@ -1,13 +1,13 @@
 ---
 title: What Accelerate does
-description: A bid cutoff for the MEV sidecar you already run, from slots you already proposed. Console does not apply it.
+description: Faster propagation of the blocks you propose, and a bid cutoff for the MEV sidecar you already run. Console does not apply it.
 ---
 
 # What Accelerate does
 
 Under the **Accelerate** heading, the screen reads **Accepting bids closer to your deadline captures more MEV. Accelerate measures what that would have been worth on the blocks you propose, and recommends a cutoff from your own slots.**
 
-Accelerate recommends the bid cutoff for the MEV sidecar you already run, so a proposal can take a better bid without waiting so long that the block is late. The number comes from slots your validators already proposed. You upload the sidecar configuration you run, read the recommendation, and download a config to deploy yourself. Console never writes to your infrastructure. Nothing on this screen changes validator behavior until you deploy that file.
+Accelerate does two things together. Optimum propagates your blocks to the network faster, and because they arrive sooner, your MEV sidecar can wait longer before choosing a bid. Accelerate recommends the bid cutoff for the MEV sidecar you already run, so you capture that extra time without risking a missed slot. The number comes from slots your validators already proposed. You upload the sidecar configuration you run, read the recommendation, and download a config to deploy yourself. Console never writes to your infrastructure. Nothing on this screen changes validator behavior until you deploy that file.
 
 ## Who can use it
 
