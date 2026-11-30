@@ -1,11 +1,11 @@
 ---
 title: Introduction to Optimum Console
-description: Optimum is a gateway network that delivers Ethereum blocks to your beacon node sooner, and recommends a bid cutoff for the MEV sidecar you already run.
+description: Optimum is a gateway network that delivers Ethereum blocks to your beacon node sooner, propagates the blocks you propose faster, and recommends a bid cutoff for the MEV sidecar you already run.
 ---
 
 # Introduction to Optimum Console
 
-Optimum is a network of gateways you run beside your beacon node. The gateway delivers Ethereum blocks sooner, so your validators can attest to the head that was actually proposed. Where Optimum enables it, it also recommends a bid cutoff for the MEV sidecar you already run, so a proposal can take a better bid without waiting so long that the block is late.
+Optimum is a network of gateways you run beside your beacon node. The gateway delivers Ethereum blocks sooner, so your validators can attest to the head that was actually proposed. Where Optimum enables it, it also propagates the blocks you propose to the network faster, and recommends the bid cutoff for the MEV sidecar you already run, so you can wait longer for a bid without risking a missed slot.
 
 These pages are the runbook for that setup. They are for staking providers and for people who run their own validators. [Start here](/start/what-optimum-does) if you want the path before the detail. [Open Console](https://console.getoptimum.xyz/) when you are ready to enroll a gateway.
 
@@ -56,7 +56,7 @@ The gateway is a peer of your consensus client. It passes blocks to the client a
 | | What it does | Where you see it |
 | --- | --- | --- |
 | **Signal** | The gateway hands your beacon node blocks from the mesh, so your validators receive blocks sooner. That improves attestation performance. | The Signal home in Console, then **Network** under **Performance** |
-| **Accelerate** | Recommends a bid cutoff from slots your validators already proposed, so you can take a better bid without missing the slot. You download the config and deploy it on your own MEV sidecar. Offered to entity accounts. Shown when Optimum enables the organization and it has at least 200 active validators on mainnet. | Accelerate in Console, under **MEV outcome**. See [Acceleration](/accelerate/where-results-show). |
+| **Accelerate** | Propagates the blocks you propose to the network faster, and recommends the bid cutoff that lets your MEV sidecar use that extra time. The number comes from slots you already proposed. You download the config and deploy it on your own MEV sidecar. Offered to entity accounts. Shown when Optimum enables the organization and it has at least 200 active validators on mainnet. | Accelerate in Console, under **MEV outcome**. See [Acceleration](/accelerate/where-results-show). |
 
 Console never changes your infrastructure. Optimum does not host gateways. You run the gateway and apply any configuration yourself.
 
