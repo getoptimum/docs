@@ -25,7 +25,7 @@ Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain seq
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Regional endpoint</text>
   <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">One URL per feed</text>
-  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">nrt, cmh, iad, or lhr</text>
+  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">nrt, iad, or cmh</text>
   <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">permessage-deflate required</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Your client</text>
@@ -44,7 +44,7 @@ Every regional endpoint reads all of that region's Optimum nodes and forwards th
 | [Hyperliquid](/traders/hyperliquid/) | Top of book and trades | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
 | [Robinhood Chain](/traders/robinhood-chain/) | Sequencer feed | `/rh` | Compressed JSON text frames | Any WebSocket client |
 
-All feeds share the same regional hostnames, TCP port 443, `ofk_` key handshake, and required `permessage-deflate` compression.
+All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-deflate` compression. Hyperliquid feeds are served from Tokyo and the US (`nrt`, `iad`, `cmh`), and Robinhood Chain is served from Tokyo (`nrt`).
 
 ## Where to go next
 

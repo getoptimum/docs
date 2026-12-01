@@ -26,7 +26,7 @@ The `hlfeed` command-line tool connects to `/hl-mbo` or `/hl-tob`, negotiates co
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">CLI</text>
   <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">hlfeed</text>
   <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">deflate + reorder + decode</text>
-  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">nrt · cmh · iad · lhr</text>
+  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">nrt · iad · cmh</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">JSON lines</text>
   <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Events or books</text>
@@ -53,7 +53,7 @@ go install github.com/getoptimum/hyperliquid-feed/cmd/hlfeed@latest
 
 ## 3. Stream market-by-order events
 
-Pick the metro nearest your host (`nrt`, `cmh`, `iad`, or `lhr`):
+Pick the metro nearest your host (`nrt`, `iad`, or `cmh`):
 
 ```bash
 hlfeed -feed mbo -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC,ETH
@@ -113,7 +113,7 @@ Example output once the instrument definition arrives:
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-feed` | `mbo` | `mbo` (market-by-order) or `tob` (top-of-book) |
-| `-metro` | *(required)* | Regional metro: `nrt`, `cmh`, `iad`, or `lhr` |
+| `-metro` | *(required)* | Regional metro: `nrt`, `iad`, or `cmh` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
 | `-depth` | `10` | Price levels per side in `-mode book` |

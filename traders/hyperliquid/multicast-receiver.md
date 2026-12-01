@@ -96,7 +96,7 @@ tn-edge-recv -feeds hyper-hl-mbo,hyper-xyz-mbo,hyper-hl-tob,hyper-xyz-tob \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
 ```
 
-Replace `cmh` with your nearest metro (`nrt`, `cmh`, `iad`, or `lhr`). To configure cross-region failover, repeat `-url` or `-url-tob` with a second region (for example, `-url wss://turbo-iad.getoptimum.io/hl-mbo`). `tn-edge-recv` tries URLs in order and fails over after a dropped session or 5 seconds of silence. It holds out-of-order frames for up to 2 ms (`-reorder-wait`) so frames arrive on `tn0` in sequence order.
+Replace `cmh` with your nearest metro (`nrt`, `iad`, or `cmh`). To configure cross-region failover, repeat `-url` or `-url-tob` with a second region (for example, `-url wss://turbo-iad.getoptimum.io/hl-mbo`). `tn-edge-recv` tries URLs in order and fails over after a dropped session or 5 seconds of silence. It holds out-of-order frames for up to 2 ms (`-reorder-wait`) so frames arrive on `tn0` in sequence order.
 
 ## 4. Consume and verify
 

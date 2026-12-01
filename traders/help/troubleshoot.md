@@ -15,9 +15,9 @@ Use this table to diagnose handshake refusals, closes, and missing data across a
 | **HTTP 401** (or 403) at connect (`ErrKeyRejected`) | Missing key, typo/newline issue, key rotated or revoked, expired plan, feed not active on your account, or connection limit reached | Open **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/), verify the feed is active, and check your key file holds the exact `ofk_` string on one line |
 | **HTTP 404** at connect | Wrong URL path | Use `/hl-mbo`, `/hl-tob`, or `/rh` — see [Endpoints](/traders/endpoints) |
 | **HTTP 426** at connect | Plain HTTP request instead of a WebSocket upgrade | Connect with a WebSocket client using `wss://` |
-| **HTTP 503** at connect | The regional server temporarily has no healthy upstream for that feed | Retry with backoff, or connect to another region (`nrt`, `cmh`, `iad`, `lhr`) |
+| **HTTP 503** at connect | The regional server temporarily has no healthy upstream for that feed | Retry with backoff, or for Hyperliquid connect to another region (`nrt`, `iad`, `cmh`) |
 | `ErrNotSelected` | A proxy or load balancer stripped `Sec-WebSocket-Protocol` | Check intermediate proxies, or test with `Authorization: Bearer <key>` |
-| Connection times out | Outbound TCP 443 blocked | Allow outbound TCP 443 to `turbo-{nrt,cmh,iad,lhr}.getoptimum.io` |
+| Connection times out | Outbound TCP 443 blocked | Allow outbound TCP 443 to `turbo-{nrt,iad,cmh}.getoptimum.io` |
 | Socket closes with **WS 1001** | The server is draining or being replaced | Reconnect automatically with backoff |
 | Socket closes with **WS 1008** | Your key was rotated, revoked, or your plan expired | Check **Feeds → My feeds and keys** and **Account → Billing** in Console |
 | `no message for 5s`, then reconnect | Network path stalled (Hyperliquid sends a heartbeat after 1 second of silence) | Check local network health, or fail over to another region |

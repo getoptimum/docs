@@ -1,13 +1,13 @@
 ---
 title: Robinhood Chain overview
-description: Low-latency Robinhood Chain sequencer feed (/rh) delivered over compressed WebSocket endpoints in four regions.
+description: Low-latency Robinhood Chain sequencer feed (/rh) delivered over Optimum's Tokyo compressed WebSocket endpoint.
 ---
 
 # Robinhood Chain
 
-The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through Optimum's regional WebSocket endpoints. Optimum reads the official feed in Salt Lake City and Dallas and carries every block to each region, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
+The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through Optimum's Tokyo WebSocket endpoint (`wss://turbo-nrt.getoptimum.io/rh`). Optimum reads the official feed in Salt Lake City and Dallas and carries every block to Tokyo, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
 
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to regional /rh endpoints, and sends compressed JSON text frames to your WebSocket client" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to the Tokyo /rh endpoint, and sends compressed JSON text frames to your WebSocket client" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
     <marker id="rh-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -24,8 +24,8 @@ The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed 
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">exact official JSON format</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Optimum endpoint</text>
-  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Regional /rh</text>
-  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">nrt · cmh · iad · lhr</text>
+  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Tokyo /rh</text>
+  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">turbo-nrt.getoptimum.io</text>
   <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">bearer.ofk_ + deflate</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Your client</text>
