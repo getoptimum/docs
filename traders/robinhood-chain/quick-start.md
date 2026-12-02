@@ -45,7 +45,7 @@ install -m 600 /dev/null ~/rh.key
 
 ## 2. Connect and read frames
 
-Connect to the Tokyo endpoint (`wss://turbo-nrt.getoptimum.io/rh` — see [Endpoints](/traders/endpoints)).
+Connect to the Tokyo endpoint (`wss://turbo-nrt.getoptimum.io/rh` — see [Endpoints](/traders/endpoints)). Columbus, Ohio (`cmh`) is coming soon.
 
 This Python example uses `websockets` (`pip install websockets`), which negotiates `permessage-deflate` automatically and inflates each compressed text frame:
 

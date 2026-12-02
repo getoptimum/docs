@@ -40,7 +40,7 @@ Each region has one load-balanced endpoint on TCP port 443. Every server behind 
 | --- | --- | --- | --- | --- |
 | Tokyo | `nrt` | AWS `ap-northeast-1` | `turbo-nrt.getoptimum.io` | Hyperliquid, Robinhood Chain |
 | Washington, D.C. | `iad` | AWS `us-east-1` | `turbo-iad.getoptimum.io` | Hyperliquid |
-| Columbus, Ohio | `cmh` | AWS `us-east-2` | `turbo-cmh.getoptimum.io` | Hyperliquid |
+| Columbus, Ohio | `cmh` | AWS `us-east-2` | `turbo-cmh.getoptimum.io` | Hyperliquid; Robinhood Chain coming soon |
 
 All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outbound traffic, allowing TCP 443 to these hostnames is enough.
 
@@ -50,7 +50,7 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 | --- | --- | --- | --- |
 | Hyperliquid full order book (MBO) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-mbo` |
 | Hyperliquid top of book and trades (TOB) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-tob` |
-| Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`) | `wss://turbo-nrt.getoptimum.io/rh` |
+| Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`); Columbus, Ohio (`cmh`) coming soon | `wss://turbo-nrt.getoptimum.io/rh` |
 
 ## Compression is required
 

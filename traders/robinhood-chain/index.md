@@ -5,7 +5,7 @@ description: Low-latency Robinhood Chain sequencer feed (/rh) delivered over Opt
 
 # Robinhood Chain
 
-The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through Optimum's Tokyo WebSocket endpoint (`wss://turbo-nrt.getoptimum.io/rh`). Optimum reads the official feed in Salt Lake City and Dallas and carries every block to Tokyo, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
+The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through Optimum's Tokyo WebSocket endpoint (`wss://turbo-nrt.getoptimum.io/rh`). Columbus, Ohio (`cmh`) is coming soon. Optimum reads the official feed in Salt Lake City and Dallas and carries every block to Tokyo, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to the Tokyo /rh endpoint, and sends compressed JSON text frames to your WebSocket client" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
