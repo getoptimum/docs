@@ -63,7 +63,7 @@ Validate the entire container before processing any frame. If a port is greater 
 | --- | --- | --- | --- | --- |
 | 0 | 2 | `u16` | Magic | `0x4444` MBO (`44 44`), `0x445A` TOB (`5A 44`) |
 | 2 | 1 | `u8` | Schema Version | `3` |
-| 3 | 1 | `u8` | Channel ID | `1` native Hyperliquid perps, `2` `trade.xyz` perps |
+| 3 | 1 | `u8` | Channel ID | `1` native Hyperliquid perps, `2` `xyz:` perps |
 | 4 | 8 | `u64` | Sequence Number | Per `(channel, port)`, starts at 0 |
 | 12 | 8 | `u64` | Send Timestamp | Nanoseconds since Unix epoch (publisher clock in Tokyo) |
 | 20 | 1 | `u8` | Message Count | `1` to `255` |
@@ -132,7 +132,7 @@ All offsets below include the 4-byte message header.
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
 | 4 | 4 | `u32` | Instrument ID | Asset index within its DEX (`meta` universe); unique per channel |
-| 8 | 2 | `u16` | Source ID | `1` native, `7` `trade.xyz` |
+| 8 | 2 | `u16` | Source ID | `1` native, `7` `xyz:` |
 | 10 | 64 | `char[64]` | Symbol | Coin name, e.g., `BTC`, `xyz:TSLA` |
 | 74 | 8 | `char[8]` | Leg 1 | Base coin without `xyz:` prefix |
 | 82 | 8 | `char[8]` | Leg 2 | Quote (`USDC`) |

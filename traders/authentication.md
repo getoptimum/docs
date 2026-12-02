@@ -43,8 +43,8 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
 2. Under **Feeds**, open **Store**. Pick the feeds you want and your total live connection count (each plan includes 2 connections, up to 10 total):
     * **Robinhood Chain — Sequencer feed** (grants access to `/rh`)
-    * **Hyperliquid — Full order book** (Level 4 / L4 order book; grants access to `/hl-mbo`, carrying both native perpetuals and `trade.xyz` perpetuals)
-    * **Hyperliquid — Top of book and trades** (Level 1 / L1 order book; grants access to `/hl-tob`, carrying both native perpetuals and `trade.xyz` perpetuals)
+    * **Hyperliquid — Full order book** (Level 4 / L4 order book; grants access to `/hl-mbo`, carrying both native perpetuals and `xyz:` perpetuals)
+    * **Hyperliquid — Top of book and trades** (Level 1 / L1 order book; grants access to `/hl-tob`, carrying both native perpetuals and `xyz:` perpetuals)
 3. Complete checkout by card (24-hour trial, then monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.

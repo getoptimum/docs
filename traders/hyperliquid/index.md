@@ -1,11 +1,11 @@
 ---
 title: Hyperliquid feeds
-description: Hyperliquid Level 4 (L4) full order book (market-by-order) and Level 1 (L1) top-of-book market data feeds for native and trade.xyz perpetuals.
+description: Hyperliquid Level 4 (L4) full order book (market-by-order) and Level 1 (L1) top-of-book market data feeds for native and xyz perpetuals.
 ---
 
 # Hyperliquid feeds
 
-Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSocket paths: Level 4 (L4) full order book (`/hl-mbo`) and Level 1 (L1) top of book (`/hl-tob`). Each path carries both Hyperliquid native perpetuals and `trade.xyz` perpetuals.
+Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSocket paths: Level 4 (L4) full order book (`/hl-mbo`) and Level 1 (L1) top of book (`/hl-tob`). Each path carries both Hyperliquid native perpetuals and `xyz:` perpetuals.
 
 <svg viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens two Hyperliquid paths: /hl-mbo for market-by-order on native and xyz perpetuals, and /hl-tob for top-of-book quotes and trades on native and xyz perpetuals" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -37,9 +37,9 @@ Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSo
 | Feed code | WebSocket path | Contents | Format | Channel | Source ID | Multicast group (optional) | Multicast ports |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `hyper-hl-mbo` | `/hl-mbo` | Hyperliquid native perps, every order | Market-by-order v3.4.0 | 1 | 1 | `233.84.178.28` | 20010 mktdata, 20011 refdata, 20012 snapshot |
-| `hyper-xyz-mbo` | `/hl-mbo` | `trade.xyz` perps (`xyz:` coins), every order | Market-by-order v3.4.0 | 2 | 7 | `233.84.178.30` | 20110 mktdata, 20111 refdata, 20112 snapshot |
+| `hyper-xyz-mbo` | `/hl-mbo` | `xyz:` perps, every order | Market-by-order v3.4.0 | 2 | 7 | `233.84.178.30` | 20110 mktdata, 20111 refdata, 20112 snapshot |
 | `hyper-hl-tob` | `/hl-tob` | Hyperliquid native perps, best bid and ask | Top-of-book v3.3.0 | 1 | 1 | `233.84.178.27` | 20000 mktdata, 20001 refdata |
-| `hyper-xyz-tob` | `/hl-tob` | `trade.xyz` perps (`xyz:` coins), best bid and ask | Top-of-book v3.3.0 | 2 | 7 | `233.84.178.29` | 20100 mktdata, 20101 refdata |
+| `hyper-xyz-tob` | `/hl-tob` | `xyz:` perps, best bid and ask | Top-of-book v3.3.0 | 2 | 7 | `233.84.178.29` | 20100 mktdata, 20101 refdata |
 
 Spot (`@N`) markets and other builder DEXes are not carried.
 
@@ -49,7 +49,7 @@ In [Console](https://console.getoptimum.xyz/), subscribing to **Hyperliquid — 
 
 The feeds are built from an Optimum Hyperliquid node in Tokyo. Every order event Hyperliquid's chain produces is published block by block, as soon as the node has the complete block.
 
-* **Instruments:** Every listed perpetual on Hyperliquid's native exchange (`hyper-hl-*`), and every listed perpetual on `trade.xyz`, whose coin names start with `xyz:` (`hyper-xyz-*`). Delisted coins are omitted. When a coin is listed or delisted, the instrument set changes and the `Manifest Seq` in `ManifestSummary` advances.
+* **Instruments:** Every listed perpetual on Hyperliquid's native exchange (`hyper-hl-*`), and every listed `xyz:` perpetual (`hyper-xyz-*`). Delisted coins are omitted. When a coin is listed or delisted, the instrument set changes and the `Manifest Seq` in `ManifestSummary` advances.
 * **Full order book — Level 4 / L4 (`/hl-mbo`):** Carries every resting order: an `OrderAdd` when an order rests on the book, an `OrderCancel` when it leaves without trading, and an `OrderExecute` for each fill against it, each with Hyperliquid's order ID. Each trade also produces one `Trade`. A `BatchBoundary` closes each Hyperliquid block. Because the format has no modify message, an in-place size change is sent as `OrderCancel` (reason `0`, Unknown) followed by `OrderAdd` with the same order ID and the new size. The snapshot port sends every instrument's full book in a 15-second cycle so a new subscriber (or one that lost a frame) can build or repair its books.
 * **Top of book — Level 1 / L1 (`/hl-tob`):** Sends, after each Hyperliquid block, one `Quote` for every instrument whose best bid or ask changed (price, size, or order count), with both sides in full. Each trade produces one `Trade` on the same port. There is no snapshot port: an instrument's first `Quote` is its complete state, and every instrument is resent at least every 15 seconds.
 * **Not sent:** Liquidation annotations (`Liquidation`, `0x08`). A liquidation's fills still arrive as ordinary executions and trades.
