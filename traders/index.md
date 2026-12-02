@@ -40,8 +40,8 @@ Every regional endpoint reads all of that region's Optimum nodes and forwards th
 
 | Chain | Feed | Path | Format | How to consume |
 | --- | --- | --- | --- | --- |
-| [Hyperliquid](/traders/hyperliquid/) | Full order book (market-by-order) | `/hl-mbo` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | Top of book and trades | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | Full order book (Level 4 / L4, market-by-order) | `/hl-mbo` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | Top of book and trades (Level 1 / L1) | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
 | [Robinhood Chain](/traders/robinhood-chain/) | Sequencer feed | `/rh` | Compressed JSON text frames | Any WebSocket client |
 
 All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-deflate` compression. Hyperliquid feeds are served from Tokyo and the US (`nrt`, `iad`, `cmh`). Robinhood Chain is served from Tokyo (`nrt`), with Columbus, Ohio (`cmh`) coming soon.

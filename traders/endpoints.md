@@ -48,8 +48,8 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 
 | Feed | Path | Regions | Example |
 | --- | --- | --- | --- |
-| Hyperliquid full order book (MBO) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-mbo` |
-| Hyperliquid top of book and trades (TOB) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-tob` |
+| Hyperliquid full order book (Level 4 / L4, MBO) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-mbo` |
+| Hyperliquid top of book and trades (Level 1 / L1, TOB) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-tob` |
 | Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`); Columbus, Ohio (`cmh`) coming soon | `wss://turbo-nrt.getoptimum.io/rh` |
 
 ## Compression is required

@@ -1,6 +1,6 @@
 ---
 title: Hyperliquid quick start
-description: Install the hlfeed CLI, connect with your feed key, and stream Hyperliquid market-by-order events, rebuilt order books, or top-of-book quotes as JSON lines.
+description: Install the hlfeed CLI, connect with your feed key, and stream Hyperliquid Level 4 (L4) market-by-order events, rebuilt order books, or Level 1 (L1) top-of-book quotes as JSON lines.
 ---
 
 # Hyperliquid quick start
@@ -94,7 +94,7 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 
 ## 5. Stream top-of-book quotes
 
-If your plan includes top of book (`/hl-tob`), switch `-feed` to `tob`:
+If your plan includes Level 1 (L1) top of book (`/hl-tob`), switch `-feed` to `tob`:
 
 ```bash
 hlfeed -feed tob -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC
@@ -112,7 +112,7 @@ Example output once the instrument definition arrives:
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-feed` | `mbo` | `mbo` (market-by-order) or `tob` (top-of-book) |
+| `-feed` | `mbo` | `mbo` (Level 4 / L4 market-by-order) or `tob` (Level 1 / L1 top-of-book) |
 | `-metro` | *(required)* | Regional metro: `nrt`, `iad`, or `cmh` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |

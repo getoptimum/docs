@@ -1,11 +1,11 @@
 ---
 title: Hyperliquid feeds
-description: Hyperliquid full order book (market-by-order) and top-of-book market data feeds for native and trade.xyz perpetuals.
+description: Hyperliquid Level 4 (L4) full order book (market-by-order) and Level 1 (L1) top-of-book market data feeds for native and trade.xyz perpetuals.
 ---
 
 # Hyperliquid feeds
 
-Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSocket paths: full order book (`/hl-mbo`) and top of book (`/hl-tob`). Each path carries both Hyperliquid native perpetuals and `trade.xyz` perpetuals.
+Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSocket paths: Level 4 (L4) full order book (`/hl-mbo`) and Level 1 (L1) top of book (`/hl-tob`). Each path carries both Hyperliquid native perpetuals and `trade.xyz` perpetuals.
 
 <svg viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens two Hyperliquid paths: /hl-mbo for market-by-order on native and xyz perpetuals, and /hl-tob for top-of-book quotes and trades on native and xyz perpetuals" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -23,11 +23,11 @@ Optimum for Traders delivers four Hyperliquid market data feeds behind two WebSo
   <text x="188" y="186" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">wss://turbo-&lt;metro&gt;.getoptimum.io</text>
   <text x="188" y="208" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">two sockets if both plans are active</text>
   <rect x="548" y="20" width="528" height="132" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
-  <text x="812" y="56" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Full order book · /hl-mbo</text>
+  <text x="812" y="56" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Full order book (L4) · /hl-mbo</text>
   <text x="812" y="90" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">hyper-hl-mbo &amp; hyper-xyz-mbo</text>
   <text x="812" y="122" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">every add, cancel, execute, trade, and 15 s book snapshot</text>
   <rect x="548" y="168" width="528" height="132" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
-  <text x="812" y="204" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Top of book · /hl-tob</text>
+  <text x="812" y="204" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Top of book (L1) · /hl-tob</text>
   <text x="812" y="238" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">hyper-hl-tob &amp; hyper-xyz-tob</text>
   <text x="812" y="270" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">best bid and offer after each block, plus trades</text>
 </svg>
@@ -50,8 +50,8 @@ In [Console](https://console.getoptimum.xyz/), subscribing to **Hyperliquid — 
 The feeds are built from an Optimum Hyperliquid node in Tokyo. Every order event Hyperliquid's chain produces is published block by block, as soon as the node has the complete block.
 
 * **Instruments:** Every listed perpetual on Hyperliquid's native exchange (`hyper-hl-*`), and every listed perpetual on `trade.xyz`, whose coin names start with `xyz:` (`hyper-xyz-*`). Delisted coins are omitted. When a coin is listed or delisted, the instrument set changes and the `Manifest Seq` in `ManifestSummary` advances.
-* **Full order book (`/hl-mbo`):** Carries every resting order: an `OrderAdd` when an order rests on the book, an `OrderCancel` when it leaves without trading, and an `OrderExecute` for each fill against it, each with Hyperliquid's order ID. Each trade also produces one `Trade`. A `BatchBoundary` closes each Hyperliquid block. Because the format has no modify message, an in-place size change is sent as `OrderCancel` (reason `0`, Unknown) followed by `OrderAdd` with the same order ID and the new size. The snapshot port sends every instrument's full book in a 15-second cycle so a new subscriber (or one that lost a frame) can build or repair its books.
-* **Top of book (`/hl-tob`):** Sends, after each Hyperliquid block, one `Quote` for every instrument whose best bid or ask changed (price, size, or order count), with both sides in full. Each trade produces one `Trade` on the same port. There is no snapshot port: an instrument's first `Quote` is its complete state, and every instrument is resent at least every 15 seconds.
+* **Full order book — Level 4 / L4 (`/hl-mbo`):** Carries every resting order: an `OrderAdd` when an order rests on the book, an `OrderCancel` when it leaves without trading, and an `OrderExecute` for each fill against it, each with Hyperliquid's order ID. Each trade also produces one `Trade`. A `BatchBoundary` closes each Hyperliquid block. Because the format has no modify message, an in-place size change is sent as `OrderCancel` (reason `0`, Unknown) followed by `OrderAdd` with the same order ID and the new size. The snapshot port sends every instrument's full book in a 15-second cycle so a new subscriber (or one that lost a frame) can build or repair its books.
+* **Top of book — Level 1 / L1 (`/hl-tob`):** Sends, after each Hyperliquid block, one `Quote` for every instrument whose best bid or ask changed (price, size, or order count), with both sides in full. Each trade produces one `Trade` on the same port. There is no snapshot port: an instrument's first `Quote` is its complete state, and every instrument is resent at least every 15 seconds.
 * **Not sent:** Liquidation annotations (`Liquidation`, `0x08`). A liquidation's fills still arrive as ordinary executions and trades.
 
 ## Ways to consume
