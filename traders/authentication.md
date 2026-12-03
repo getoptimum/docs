@@ -41,10 +41,13 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 ## Get a feed key in Console
 
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
-2. Under **Feeds**, open **Store**. Pick the feeds you want and your total live connection count (each plan includes 2 connections, up to 10 total):
+2. Under **Feeds**, open **Store**. Pick the feeds, region (**Americas**, **Tokyo**, or **Global** for Hyperliquid), and total live connection count (each plan includes 2 connections, up to 10 total):
     * **Robinhood Chain — Sequencer feed** (grants access to `/rh`)
-    * **Hyperliquid — Full order book** (Level 4 / L4 order book; grants access to `/hl-mbo`, carrying both native perpetuals and `xyz:` perpetuals)
-    * **Hyperliquid — Top of book and trades** (Level 1 / L1 order book; grants access to `/hl-tob`, carrying both native perpetuals and `xyz:` perpetuals)
+    * **Hyperliquid — Full order book, native perps** (Level 4 / L4 order book; grants access to `/hl-mbo`)
+    * **Hyperliquid — Full order book, trade.xyz HIP-3** (Level 4 / L4 order book; grants access to `/hl-mbo-xyz`)
+    * **Hyperliquid — Top of book and trades, native perps** (Level 1 / L1 order book; grants access to `/hl-tob`)
+    * **Hyperliquid — Top of book and trades, trade.xyz HIP-3** (Level 1 / L1 order book; grants access to `/hl-tob-xyz`)
+    * **Hyperliquid — All four feeds** (bundle granting access to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, and `/hl-tob-xyz`)
 3. Complete checkout by card (24-hour trial, then monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.
@@ -74,7 +77,7 @@ Do not put the key in the URL path. TLS (`wss://`) is required on every endpoint
 
 ## Feed scope and connection limits
 
-* **Feed scope:** A key only opens paths for feeds active on your account. Connecting to `/hl-tob` with a key that only includes `/hl-mbo` is refused with HTTP 401.
+* **Feed and region scope:** A key only opens paths for feeds active on your account in the regions your plan covers (**Americas** covers `cmh` and `iad`; **Tokyo** covers `nrt`; **Global** covers all metros). Connecting to an inactive feed or an excluded metro is refused with HTTP 401.
 * **Connection limit:** Each plan sets a live connection limit per feed (2 included by default, up to 10 total). Limits are counted per relay server; each feed path counts independently.
 * **Expiry:** When a subscription or prepaid period ends, access stops and open sockets close.
 
@@ -90,6 +93,7 @@ A refused upgrade returns HTTP 401. All key failures return the same 401 without
 * unknown, rotated, or revoked key
 * expired plan or key
 * feed not enabled on the key
+* metro region not covered by the key's plan
 * connection limit reached
 * key sent in `?token=` when query access is disabled
 

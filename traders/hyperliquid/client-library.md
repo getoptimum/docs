@@ -84,60 +84,68 @@ func main() {
 ### Key behaviors of `client.Subscribe`
 
 * **Automatic reconnect:** Reconnects with exponential backoff on network drops, HTTP 503, or 5 seconds of silence.
+* **Multiple feeds:** Use `client.SubscribeAll` to consume several feeds at once (for example `mbo` and `mbo-xyz`) inside one process.
 * **Fatal handshake errors return immediately:** `ErrCompressionRequired` (HTTP 400), `ErrKeyRejected` (HTTP 401/403), `ErrNotSelected` (subprotocol stripped), and `ErrInvalidKey` do not loop.
 * **Frame buffer lifetime:** The `frame` slice passed to `OnFrame` is only valid during the callback; copy it if you retain it across calls.
 * **Reading consistent books:** Read `Instrument.Levels(depth)` inside `Listener.Boundary`, at the end of each Hyperliquid block, rather than mid-block.
 * **Manual decoding:** Call `wire.ParseFrame` (MBO) or `wire.ParseFrameAs(wire.MagicTOB, frame)`, then iterate with `wire.NextMessage` and the `wire.Decode*` functions.
 
-## Connecting with your own WebSocket client
+## Connecting directly with your own WebSocket client
 
-You can connect from any language without installing the Go library:
+Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` and read the binary frames, without installing `hyperliquid-feed`. Going direct makes sense if your stack already decodes the DoubleZero edge feed format, you write in a language other than Go (C++, Rust, Python, Java), you want full control over buffering, threading, and timestamps with no extra process, or you only need top-of-book quotes (which resend every ~15 s and need no book rebuild).
 
-1. Open a TLS WebSocket to `wss://turbo-<metro>.getoptimum.io/hl-mbo` or `/hl-tob`.
-2. Offer `Sec-WebSocket-Protocol: bearer.<key>` and `permessage-deflate` with `server_no_context_takeover` (15-bit server window). Allow messages up to at least 1 MiB.
-3. For each binary message, validate and split the 3-byte container header (`u8 port`, `u16 LE length`) across the entire payload before delivering any frame.
-4. For each frame, parse the 24-byte little-endian header and walk its messages using [Wire format](/traders/hyperliquid/wire-format).
+### What you write vs. what the client does
 
-Minimal Python inspector (`pip install websockets`):
+| | Connect & auth | Decompress | Split containers | Order & dedup | Reconnect & failover | Decode messages | Rebuild books (MBO) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Direct, MBO** | You write it | You write it | You write it | You write it | You write it | You write it | You write it |
+| **Direct, TOB** | You write it | You write it | You write it | You write it | You write it | You write it | Not needed |
+| **`hlfeed` CLI** | Done | Done | Done | Done | Done | Done | Done |
+| **Go packages** | Done | Done | Done | Done | Done | Done | Done |
+
+### What going direct takes
+
+Everything below is specified in full in [Wire format](/traders/hyperliquid/wire-format). Work through this checklist when writing a direct client:
+
+1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` and `iad` (Americas). Feeds: `hl-mbo`, `hl-tob` (Hyperliquid native perps), `hl-mbo-xyz`, `hl-tob-xyz` (`trade.xyz` HIP-3). Each feed is its own connection; one key can hold several.
+2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, or one whose region excludes the metro gets HTTP 401 or 403, with no reason given.
+3. **Compression:** Offer `permessage-deflate` with no context takeover (`server_no_context_takeover`, 15-bit window). A client that does not offer it gets HTTP 400.
+4. **Messages:** Binary, up to about 60 KB (allow at least 1 MiB). Each is a container of frames: `u8 port`, `u16 length`, `frame`, little-endian, with lengths `24` to `1232`. If any length or port is invalid, discard the whole message. A text message is a JSON notice (`{"type":"lag",…}`) that the server skipped a client that fell behind.
+5. **Sequencing:** Sequence Numbers run per `(channel, port)` with no gaps. The server forwards the first copy of each message to arrive over several paths, so frames can overtake each other. Drop duplicates, and hold an early frame for a few milliseconds before treating missing ones as lost.
+6. **Sessions:** A new `Reset Count` means the publisher restarted: discard that channel's books and sequence numbers and start over.
+7. **Reference data:** Instrument definitions (symbol, price, and size exponents) arrive over each 30-second cycle. Until one arrives, that instrument's prices cannot be scaled.
+8. **Books (MBO only):** Buffer deltas until an instrument's snapshot arrives (each instrument about every 15 s), then replay from its anchor. Track `Per-Instrument Seq`, and rebuild after an `InstrumentReset` or a gap.
+9. **Liveness:** Something arrives at least every second. Treat 5 s of silence as a stalled path and reconnect.
+10. **During the `trade.xyz` move:** `/hl-mbo` and `/hl-tob` still carry `trade.xyz` for now. A client connected to both `/hl-mbo` and `/hl-mbo-xyz` (or `/hl-tob` and `/hl-tob-xyz`) gets each `trade.xyz` frame twice: drop the second copy by `(frame magic, channel, port, Sequence Number)`.
+
+### A first connection in Python
+
+This minimal script verifies your key, compression handshake, and container framing (`pip install websockets`). It prints each frame's port, sequence number, and byte length without decoding the binary message payloads — see [Wire format](/traders/hyperliquid/wire-format) to decode individual messages:
 
 ```python
-import asyncio, os, struct, websockets
+import os
+from websockets.sync.client import connect   # pip install websockets
 
-URL = "wss://turbo-cmh.getoptimum.io/hl-mbo"
-KEY = open(os.path.expanduser("~/.config/hlfeed.key")).read().strip()
-PORTS = {0: "mktdata", 1: "refdata", 2: "snapshot"}
-MAGICS = {0x4444: "MBO", 0x445A: "TOB"}
+key = open(os.path.expanduser("~/.config/hlfeed.key")).read().strip()
+url = "wss://turbo-cmh.getoptimum.io/hl-tob"     # metro in your key's region
 
-async def main():
-    async with websockets.connect(
-        URL, subprotocols=[f"bearer.{KEY}"], max_size=1 << 20
-    ) as ws:
-        async for raw in ws:
-            if isinstance(raw, str):
-                print("lag notice:", raw)
-                continue
-            off = 0
-            while off + 3 <= len(raw):
-                port = raw[off]
-                length = raw[off + 1] | (raw[off + 2] << 8)
-                off += 3
-                frame = raw[off : off + length]
-                off += length
-                magic, schema, channel, seq = struct.unpack_from("<HBBQ", frame, 0)
-                print(PORTS.get(port, port), MAGICS.get(magic, hex(magic)), f"ch={channel} seq={seq} len={length}")
-
-asyncio.run(main())
+# Sends the key as the subprotocol and offers permessage-deflate (the default).
+with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
+    for msg in ws:
+        if isinstance(msg, str):                  # JSON notice, e.g. {"type":"lag",...}
+            print("notice", msg)
+            continue
+        i = 0
+        while i < len(msg):                       # container: port, length, frame
+            port = msg[i]
+            n = int.from_bytes(msg[i + 1:i + 3], "little")
+            frame = msg[i + 3:i + 3 + n]
+            i += 3 + n
+            seq = int.from_bytes(frame[4:12], "little")
+            print(("mktdata", "refdata", "snapshot")[port], seq, len(frame), "bytes")
 ```
 
-Typical output from a live MBO session:
-
-```text
-snapshot MBO ch=1 seq=272444249 len=1204
-mktdata MBO ch=2 seq=106146577 len=1220
-mktdata MBO ch=1 seq=130731372 len=1220
-```
-
-Decoded by `wire`, an `OrderAdd` or `Quote` yields fields matching the JSON schema in [Wire format](/traders/hyperliquid/wire-format):
+Decoded by `wire` (or your own decoder following [Wire format](/traders/hyperliquid/wire-format)), an `OrderAdd` or `Quote` yields fields matching the JSON schema:
 
 ```json
 {"type":"add","channel":1,"symbol":"BTC","instrument_id":0,"seq":89415997,"order_id":617843541613,"side":"bid","price":"61825.0","qty":"0.00082","flags":1,"ts":1795766670388000000}

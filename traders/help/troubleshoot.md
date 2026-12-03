@@ -12,8 +12,8 @@ Use this table to diagnose handshake refusals, closes, and missing data across a
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | **HTTP 400** at connect (`ErrCompressionRequired`) | Client did not offer `permessage-deflate` with `server_no_context_takeover` (15-bit window) | Enable per-message deflate in your WebSocket library, or rebuild `tn-edge-recv` from commit `8d67830` or later |
-| **HTTP 401** (or 403) at connect (`ErrKeyRejected`) | Missing key, typo/newline issue, key rotated or revoked, expired plan, feed not active on your account, or connection limit reached | Open **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/), verify the feed is active, and check your key file holds the exact `ofk_` string on one line |
-| **HTTP 404** at connect | Wrong URL path | Use `/hl-mbo`, `/hl-tob`, or `/rh` — see [Endpoints](/traders/endpoints) |
+| **HTTP 401** (or 403) at connect (`ErrKeyRejected`) | Missing key, typo/newline issue, key rotated or revoked, expired plan, feed or metro region not active on your account, or connection limit reached | Open **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/), verify the feed and region are active, and check your key file holds the exact `ofk_` string on one line |
+| **HTTP 404** at connect | Wrong URL path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, `/hl-tob-xyz`, or `/rh` — see [Endpoints](/traders/endpoints) |
 | **HTTP 426** at connect | Plain HTTP request instead of a WebSocket upgrade | Connect with a WebSocket client using `wss://` |
 | **HTTP 503** at connect | The regional server temporarily has no healthy upstream for that feed | Retry with backoff, or for Hyperliquid connect to another region (`nrt`, `iad`, `cmh`) |
 | `ErrNotSelected` | A proxy or load balancer stripped `Sec-WebSocket-Protocol` | Check intermediate proxies, or test with `Authorization: Bearer <key>` |

@@ -5,7 +5,7 @@ description: Install the hlfeed CLI, connect with your feed key, and stream Hype
 
 # Hyperliquid quick start
 
-The `hlfeed` command-line tool connects to `/hl-mbo` or `/hl-tob`, negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
+The `hlfeed` command-line tool connects to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, or `/hl-tob-xyz` (or several at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="hlfeed reads your mode-600 key file, opens a compressed WebSocket to the selected metro, and writes JSON lines for events or rebuilt order books to stdout" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -92,7 +92,7 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 {"type":"book","channel":1,"symbol":"BTC","instrument_id":0,"block":1236448393,"ts":1795766610393166865,"bids":[{"price":"61814.0","qty":"0.12955","orders":1},{"price":"61812.0","qty":"0.16178","orders":1},{"price":"61808.0","qty":"0.25223","orders":1}],"asks":[{"price":"61815.0","qty":"3.14458","orders":14},{"price":"61816.0","qty":"3.76925","orders":9},{"price":"61817.0","qty":"5.48907","orders":18}]}
 ```
 
-## 5. Stream top-of-book quotes
+## 5. Stream top-of-book quotes and `trade.xyz` feeds
 
 If your plan includes Level 1 (L1) top of book (`/hl-tob`), switch `-feed` to `tob`:
 
@@ -100,7 +100,13 @@ If your plan includes Level 1 (L1) top of book (`/hl-tob`), switch `-feed` to `t
 hlfeed -feed tob -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC
 ```
 
-Example output once the instrument definition arrives:
+To include `trade.xyz` HIP-3 markets, pass `mbo-xyz` or `tob-xyz` (or combine native and `trade.xyz` in one comma-separated list):
+
+```bash
+hlfeed -feed mbo,mbo-xyz -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC,ETH,xyz:TSLA
+```
+
+Example output from `tob` once the instrument definition arrives:
 
 ```json
 {"type":"instrument","channel":1,"symbol":"BTC","instrument_id":0,"leg1":"BTC","leg2":"USDC","price_exponent":-1,"qty_exponent":-5,"tick_size":"0.1","lot_size":"0.00001"}
@@ -112,7 +118,7 @@ Example output once the instrument definition arrives:
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-feed` | `mbo` | `mbo` (Level 4 / L4 market-by-order) or `tob` (Level 1 / L1 top-of-book) |
+| `-feed` | `mbo` | Comma-separated feeds: `mbo` (L4 native), `mbo-xyz` (L4 `trade.xyz`), `tob` (L1 native), `tob-xyz` (L1 `trade.xyz`) |
 | `-metro` | *(required)* | Regional metro: `nrt`, `iad`, or `cmh` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
