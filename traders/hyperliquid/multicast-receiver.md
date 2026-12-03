@@ -34,7 +34,7 @@ You do **not** need this receiver to access the Hyperliquid feeds. Your `ofk_` k
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Local interface · tn0</text>
   <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Multicast consumer</text>
-  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">233.84.178.27–30</text>
+  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">233.84.178.27–28</text>
   <text x="930" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">unmodified binary frames</text>
 </svg>
 
@@ -61,7 +61,7 @@ Run `scripts/tn0-setup.sh` once as root on your Linux host:
 sudo scripts/tn0-setup.sh
 ```
 
-The script creates a dummy interface named `tn0` and replaces the host's routes for `233.84.178.0/24` and `239.84.179.0/24` with routes to `tn0`. The four Hyperliquid feeds use `233.84.178.0/24` only. Consumers that join without specifying an interface follow those routes, so check for conflicts with existing multicast traffic before running the script.
+The script creates a dummy interface named `tn0` and replaces the host's routes for `233.84.178.0/24` and `239.84.179.0/24` with routes to `tn0`. The Hyperliquid feeds use `233.84.178.0/24` only. Consumers that join without specifying an interface follow those routes, so check for conflicts with existing multicast traffic before running the script.
 
 To remove the interface and routes later:
 
@@ -83,14 +83,14 @@ tn-edge-recv -key-file ~/hl.key \
 Top-of-book only:
 
 ```bash
-tn-edge-recv -feeds hyper-hl-tob,hyper-xyz-tob -key-file-tob ~/hl.key \
+tn-edge-recv -feeds hyper-hl-tob -key-file-tob ~/hl.key \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
 ```
 
 Both feed groups in one process (pass the same key file twice when your account's key includes both feeds):
 
 ```bash
-tn-edge-recv -feeds hyper-hl-mbo,hyper-xyz-mbo,hyper-hl-tob,hyper-xyz-tob \
+tn-edge-recv -feeds hyper-hl-mbo,hyper-hl-tob \
   -key-file ~/hl.key -key-file-tob ~/hl.key \
   -url wss://turbo-cmh.getoptimum.io/hl-mbo \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob

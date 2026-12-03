@@ -5,7 +5,7 @@ description: Binary container, 24-byte frame header, message layouts, timing, sc
 
 # Hyperliquid wire format
 
-This reference documents the binary wire format served on `/hl-mbo` and `/hl-mbo-xyz` (v3.4.0) and on `/hl-tob` and `/hl-tob-xyz` (v3.3.0), the rules for rebuilding consistent order books, and the JSON lines emitted by `hlfeed`.
+This reference documents the binary wire format served on `/hl-mbo` (v3.4.0) and `/hl-tob` (v3.3.0), the rules for rebuilding consistent order books, and the JSON lines emitted by `hlfeed`.
 
 All binary integers are little-endian. Signed fields are two's complement. Every message has a fixed layout.
 
@@ -38,7 +38,7 @@ All binary integers are little-endian. Signed fields are two's complement. Every
 
 ## 1. WebSocket container
 
-On `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, and `/hl-tob-xyz`, every data message is a compressed binary WebSocket message (up to about 60 KB; configure your client for at least 1 MiB). A text message is a JSON lag notice (`{"type":"lag",…}`) indicating the server skipped a slow client ahead and missed frames are lost.
+On `/hl-mbo` and `/hl-tob`, every data message is a compressed binary WebSocket message (up to about 60 KB; configure your client for at least 1 MiB). A text message is a JSON lag notice (`{"type":"lag",…}`) indicating the server skipped a slow client ahead and missed frames are lost.
 
 Each binary message contains one or more frames packed back to back:
 
@@ -63,7 +63,7 @@ Validate the entire container before processing any frame. If a port is greater 
 | --- | --- | --- | --- | --- |
 | 0 | 2 | `u16` | Magic | `0x4444` MBO (`44 44`), `0x445A` TOB (`5A 44`) |
 | 2 | 1 | `u8` | Schema Version | `3` |
-| 3 | 1 | `u8` | Channel ID | `1` native Hyperliquid perps, `2` `trade.xyz` HIP-3 perps (`xyz:*`) |
+| 3 | 1 | `u8` | Channel ID | `1` (native Hyperliquid perps) |
 | 4 | 8 | `u64` | Sequence Number | Per `(channel, port)`, starts at 0 |
 | 12 | 8 | `u64` | Send Timestamp | Nanoseconds since Unix epoch (publisher clock in Tokyo) |
 | 20 | 1 | `u8` | Message Count | `1` to `255` |
@@ -132,9 +132,9 @@ All offsets below include the 4-byte message header.
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
 | 4 | 4 | `u32` | Instrument ID | Asset index within its DEX (`meta` universe); unique per channel |
-| 8 | 2 | `u16` | Source ID | `1` native, `7` `xyz:` |
-| 10 | 64 | `char[64]` | Symbol | Coin name, e.g., `BTC`, `xyz:TSLA` |
-| 74 | 8 | `char[8]` | Leg 1 | Base coin without `xyz:` prefix |
+| 8 | 2 | `u16` | Source ID | `1` (native) |
+| 10 | 64 | `char[64]` | Symbol | Coin name, e.g., `BTC` |
+| 74 | 8 | `char[8]` | Leg 1 | Base coin, e.g., `BTC` |
 | 82 | 8 | `char[8]` | Leg 2 | Quote (`USDC`) |
 | 90 | 1 | `u8` | Asset Class | `5` (Perpetual Future) |
 | 91 | 1 | `i8` | Price Exponent | |

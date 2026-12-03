@@ -44,10 +44,7 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 2. Under **Feeds**, open **Store**. Pick the feeds, region (**Americas**, **Tokyo**, or **Global** for Hyperliquid), and total live connection count (each plan includes 2 connections, up to 10 total):
     * **Robinhood Chain — Sequencer feed** (grants access to `/rh`)
     * **Hyperliquid — Full order book, native perps** (Level 4 / L4 order book; grants access to `/hl-mbo`)
-    * **Hyperliquid — Full order book, trade.xyz HIP-3** (Level 4 / L4 order book; grants access to `/hl-mbo-xyz`)
     * **Hyperliquid — Top of book and trades, native perps** (Level 1 / L1 order book; grants access to `/hl-tob`)
-    * **Hyperliquid — Top of book and trades, trade.xyz HIP-3** (Level 1 / L1 order book; grants access to `/hl-tob-xyz`)
-    * **Hyperliquid — All four feeds** (bundle granting access to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, and `/hl-tob-xyz`)
 3. Complete checkout by card (24-hour trial, then monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.

@@ -25,7 +25,7 @@ Each region has one load-balanced endpoint on TCP port 443. Every server behind 
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Feed path</text>
   <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">One URL per feed</text>
-  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">/hl-mbo(-xyz) · /hl-tob(-xyz) · /rh</text>
+  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">/hl-mbo · /hl-tob · /rh</text>
   <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">deflate + bearer.ofk_</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Delivery</text>
@@ -49,9 +49,7 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 | Feed | Path | Regions | Example |
 | --- | --- | --- | --- |
 | Hyperliquid full order book — native perps (Level 4 / L4, MBO) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-mbo` |
-| Hyperliquid full order book — trade.xyz HIP-3 (Level 4 / L4, MBO) | `/hl-mbo-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-mbo-xyz` |
 | Hyperliquid top of book and trades — native perps (Level 1 / L1, TOB) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-tob` |
-| Hyperliquid top of book and trades — trade.xyz HIP-3 (Level 1 / L1, TOB) | `/hl-tob-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-cmh.getoptimum.io/hl-tob-xyz` |
 | Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`); Columbus, Ohio (`cmh`) coming soon | `wss://turbo-nrt.getoptimum.io/rh` |
 
 ## Compression is required
@@ -76,7 +74,7 @@ Within a region, one URL is enough because every server behind the load balancer
 | **HTTP 101** | Upgrade accepted | Read frames; confirm `Sec-WebSocket-Protocol` echoes `bearer.<key>` |
 | **HTTP 400** | Compression not offered or incompatible | Enable `permessage-deflate` with `server_no_context_takeover` (15-bit window) |
 | **HTTP 401** | Authentication or authorization refused | Verify the key, that the feed and metro region are active on your account, and connection limits |
-| **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, `/hl-tob-xyz`, or `/rh` |
+| **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-tob`, or `/rh` |
 | **HTTP 426** | Not a WebSocket upgrade | Connect with a WebSocket client over `wss://` |
 | **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry with backoff; you will usually land on a healthy server, or fail over to another region |
 | **WS 1001** | Server is draining or being replaced | Reconnect |
