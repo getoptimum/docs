@@ -43,9 +43,9 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
 2. Under **Feeds**, open **Store**. Pick the feeds, region (**Americas**, **Tokyo**, or **Global** for Hyperliquid), and total live connection count (each plan includes 2 connections, up to 10 total):
     * **Robinhood Chain — Sequencer feed** (grants access to `/rh`)
-    * **Hyperliquid — Full order book, native perps** (Level 4 / L4 order book; grants access to `/hl-mbo`)
-    * **Hyperliquid — Top of book and trades, native perps** (Level 1 / L1 order book; grants access to `/hl-tob`)
-3. Complete checkout by card (24-hour trial, then monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
+    * **Hyperliquid — Native Perps (Market by Order)** (Level 4 / L4 full order book; grants access to `/hl-mbo`)
+    * **Hyperliquid — Native Perps (Top of Book & Trades)** (Level 1 / L1 top of book; grants access to `/hl-tob`)
+3. Complete checkout by card (24-hour trial, then daily, weekly, or monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.
 
@@ -56,7 +56,7 @@ Your organization has one feed key that opens every active feed on the account. 
 Keep the key in a file only your user can read. Optimum's command-line tools read the key from a file path and never accept it as a command-line argument, so it stays out of shell history and process listings.
 
 ```bash
-install -m 600 /dev/null ~/.config/optimum-feed.key
+mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
 # Paste the ofk_ key from Console into ~/.config/optimum-feed.key on one line
 ```
 

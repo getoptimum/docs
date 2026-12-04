@@ -58,7 +58,7 @@ import (
 )
 
 func main() {
-	key, err := client.ReadKeyFile(os.ExpandEnv("$HOME/.config/hlfeed.key"))
+	key, err := client.ReadKeyFile(os.ExpandEnv("$HOME/.config/optimum-feed.key"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -125,7 +125,7 @@ This minimal script verifies your key, compression handshake, and container fram
 import os
 from websockets.sync.client import connect   # pip install websockets
 
-key = open(os.path.expanduser("~/.config/hlfeed.key")).read().strip()
+key = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
 url = "wss://turbo-cmh.getoptimum.io/hl-tob"     # metro in your key's region
 
 # Sends the key as the subprotocol and offers permessage-deflate (the default).

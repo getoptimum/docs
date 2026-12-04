@@ -19,7 +19,7 @@ The `hlfeed` command-line tool connects to `/hl-mbo` or `/hl-tob` (or both at on
   <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">stdout</text>
   <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Key file</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">~/.config/hlfeed.key</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="400" letter-spacing="-0.4" fill="currentColor">~/.config/optimum-feed.key</text>
   <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">mode 600, one line</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">copied from Console</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
@@ -39,8 +39,8 @@ The `hlfeed` command-line tool connects to `/hl-mbo` or `/hl-tob` (or both at on
 Copy your `ofk_` key from **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/) (see [Authentication](/traders/authentication)) and save it in a mode-600 file:
 
 ```bash
-install -m 600 /dev/null ~/.config/hlfeed.key
-$EDITOR ~/.config/hlfeed.key   # paste the ofk_ key on one line
+mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
+$EDITOR ~/.config/optimum-feed.key   # paste the ofk_ key on one line
 ```
 
 ## 2. Install `hlfeed`
@@ -49,6 +49,7 @@ Requires Go 1.27.3 or later:
 
 ```bash
 go install github.com/getoptimum/hyperliquid-feed/cmd/hlfeed@latest
+export PATH="$PATH:$(go env GOPATH)/bin"
 ```
 
 ## 3. Stream market-by-order events
@@ -56,7 +57,7 @@ go install github.com/getoptimum/hyperliquid-feed/cmd/hlfeed@latest
 Pick the metro nearest your host (`nrt`, `iad`, or `cmh`):
 
 ```bash
-hlfeed -feed mbo -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC,ETH
+hlfeed -feed mbo -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC,ETH
 ```
 
 `stderr` logs connection status and tells you while `hlfeed` waits for instrument definitions (which repeat every 30 seconds):
@@ -82,7 +83,7 @@ On `stdout`, `block` lines arrive immediately; once definitions land, order even
 Use `-mode book` (MBO only) to rebuild full order books from snapshots and deltas and print the top `-depth` price levels per side after every block that changed the instrument:
 
 ```bash
-hlfeed -feed mbo -metro cmh -key-file ~/.config/hlfeed.key -mode book -symbols BTC -depth 3
+hlfeed -feed mbo -metro cmh -key-file ~/.config/optimum-feed.key -mode book -symbols BTC -depth 3
 ```
 
 Allow up to 30 seconds for both the first snapshot (15-second cycle) and the instrument definition (30-second cycle). Once ready, `hlfeed` emits a `status` line followed by a `book` line on each changing block:
@@ -97,13 +98,13 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 If your plan includes Level 1 (L1) top of book (`/hl-tob`), switch `-feed` to `tob`:
 
 ```bash
-hlfeed -feed tob -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC
+hlfeed -feed tob -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC
 ```
 
 To stream both feeds in one process, pass them together:
 
 ```bash
-hlfeed -feed mbo,tob -metro cmh -key-file ~/.config/hlfeed.key -symbols BTC,ETH
+hlfeed -feed mbo,tob -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC,ETH
 ```
 
 Example output from `tob` once the instrument definition arrives:
@@ -125,7 +126,7 @@ Example output from `tob` once the instrument definition arrives:
 | `-depth` | `10` | Price levels per side in `-mode book` |
 | `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH` |
 
-When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, and reconnect counts.
+When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, duplicate-frame, and reconnect counts.
 
 ## Next steps
 

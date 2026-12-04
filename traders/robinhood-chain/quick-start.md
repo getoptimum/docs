@@ -19,7 +19,7 @@ Open one compressed WebSocket to `/rh`, send your `ofk_` feed key from [Console]
   <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">json.loads</text>
   <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Key file</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">~/rh.key</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="400" letter-spacing="-0.4" fill="currentColor">~/.config/optimum-feed.key</text>
   <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">mode 600, one line</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">copied from Console</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
@@ -39,8 +39,8 @@ Open one compressed WebSocket to `/rh`, send your `ofk_` feed key from [Console]
 Ensure **Robinhood Chain — Sequencer feed** is active on your account under **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/) (see [Authentication](/traders/authentication)), then save the `ofk_` key to a mode-600 file:
 
 ```bash
-install -m 600 /dev/null ~/rh.key
-# Paste the ofk_ key from Console into ~/rh.key on one line
+mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
+# Paste the ofk_ key from Console into ~/.config/optimum-feed.key on one line
 ```
 
 ## 2. Connect and read frames
@@ -56,7 +56,7 @@ import os
 import websockets
 
 URL = "wss://turbo-nrt.getoptimum.io/rh"
-KEY = open(os.path.expanduser("~/rh.key")).read().strip()
+KEY = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
 
 async def main():
     async with websockets.connect(
