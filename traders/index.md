@@ -30,7 +30,7 @@ Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain seq
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Your client</text>
   <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Live feeds</text>
-  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">Hyperliquid MBO &amp; TOB</text>
+  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">Hyperliquid, native &amp; HIP-3</text>
   <text x="930" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">Robinhood Chain /rh</text>
 </svg>
 
@@ -40,8 +40,10 @@ Every regional endpoint reads all of that region's Optimum nodes and forwards th
 
 | Chain | Feed | Path | Format | How to consume |
 | --- | --- | --- | --- | --- |
-| [Hyperliquid](/traders/hyperliquid/) | Full order book — native perps (Level 4 / L4, MBO) | `/hl-mbo` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | Top of book and trades — native perps (Level 1 / L1, TOB) | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | Native Perps (Market by Order) | `/hl-mbo` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | Native Perps (Top of Book & Trades) | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
+| [Hyperliquid](/traders/hyperliquid/) | HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
 | [Robinhood Chain](/traders/robinhood-chain/) | Sequencer feed | `/rh` | Compressed JSON text frames | Any WebSocket client |
 
 All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-deflate` compression. Hyperliquid feeds are served from Tokyo and the US (`nrt`, `iad`, `cmh`). Robinhood Chain is served from Tokyo (`nrt`), with Columbus, Ohio (`cmh`) coming soon.

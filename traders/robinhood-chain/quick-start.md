@@ -76,6 +76,20 @@ async def main():
 asyncio.run(main())
 ```
 
+**My feeds and keys** prints the same connection for Node 22+. Keep the key in the environment, not in the source:
+
+```js
+// Node 22+. Keep the key out of your code: export OPTIMUM_FEED_KEY=ofk_...
+const ws = new WebSocket("wss://turbo-nrt.getoptimum.io/rh", [`bearer.${process.env.OPTIMUM_FEED_KEY}`]);
+
+ws.onmessage = (msg) => {
+  const frame = JSON.parse(msg.data);
+  if (frame.type === "lag") return console.warn(`missed ${frame.missed} messages`);
+  for (const m of frame.messages) console.log(m.sequenceNumber, m);
+};
+ws.onclose = (e) => console.log("closed", e.code, e.reason);
+```
+
 ## Example output
 
 Within a second, sequence numbers begin counting up several times per second:

@@ -41,11 +41,13 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 ## Get a feed key in Console
 
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
-2. Under **Feeds**, open **Store**. Pick the feeds, region (**Americas**, **Tokyo**, or **Global** for Hyperliquid), and total live connection count (each plan includes 2 connections, up to 10 total):
-    * **Robinhood Chain — Sequencer feed** (grants access to `/rh`)
-    * **Hyperliquid — Native Perps (Market by Order)** (Level 4 / L4 full order book; grants access to `/hl-mbo`)
-    * **Hyperliquid — Native Perps (Top of Book & Trades)** (Level 1 / L1 top of book; grants access to `/hl-tob`)
-3. Complete checkout by card (24-hour trial, then daily, weekly, or monthly subscription) or by crypto (one-time prepayment for 1 day, 1 week, or 30 days).
+2. Under **Feeds**, open **Store**. Pick the feeds and a live connection count (each plan includes 2, up to 10). Hyperliquid is sold as **Global**, so the key connects at Tokyo, Ohio, and Washington, D.C. Robinhood Chain is served from Tokyo. The Store shows the price for the period you pick. A month is $400 for the sequencer feed, $450 for each top-of-book feed, and $1,500 for each market-by-order feed:
+    * **Robinhood Chain — Sequencer feed** (`/rh`)
+    * **Hyperliquid — Native Perps (Top of Book & Trades)** (`/hl-tob`)
+    * **Hyperliquid — HIP-3 Markets (Top of Book & Trades)** (`/hl-tob-xyz`, trade.xyz)
+    * **Hyperliquid — Native Perps (Market by Order)** (`/hl-mbo`)
+    * **Hyperliquid — HIP-3 Markets (Market by Order)** (`/hl-mbo-xyz`, trade.xyz)
+3. Pay by **Card** or **USDC**, for **1 day**, **1 week**, or **1 month**. By card, due today is $1 to start testing; when the test ends, the period price is charged, and feeds you add during the test are billed when it ends. USDC is a prepayment for that period, with no test.
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.
 

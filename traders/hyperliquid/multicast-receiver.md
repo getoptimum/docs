@@ -6,10 +6,10 @@ description: Optional Linux receiver (tn-edge-recv) that re-emits Hyperliquid We
 # Multicast receiver (optional)
 
 ::: info Optional integration path
-You do **not** need this receiver to access the Hyperliquid feeds. Your `ofk_` key opens `/hl-mbo` and `/hl-tob` directly using [`hlfeed`](/traders/hyperliquid/quick-start) or the [client library](/traders/hyperliquid/client-library). Use `tn-edge-recv` only if your downstream consumers expect local UDP multicast datagrams on a Linux host.
+You do **not** need this receiver to access the Hyperliquid feeds. Your `ofk_` key opens `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, and `/hl-tob-xyz` directly using [`hlfeed`](/traders/hyperliquid/quick-start) or the [client library](/traders/hyperliquid/client-library). Use `tn-edge-recv` only if your downstream consumers expect local UDP multicast datagrams on a Linux host.
 :::
 
-`tn-edge-recv` connects to `/hl-mbo`, `/hl-tob`, or both over compressed WebSockets, inflates each message, reorders out-of-order frames, drops duplicates, and re-emits every binary frame unmodified as UDP multicast on a local dummy interface (`tn0`).
+`tn-edge-recv` connects to the Hyperliquid paths you have paid for over compressed WebSockets, inflates each message, reorders out-of-order frames, drops duplicates, and re-emits every binary frame unmodified as UDP multicast on a local dummy interface (`tn0`).
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optional local multicast delivery: regional WebSocket feeds connect to tn-edge-recv on your Linux host, which inflates and re-emits unmodified frames as UDP multicast on tn0" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -23,7 +23,7 @@ You do **not** need this receiver to access the Hyperliquid feeds. Your `ofk_` k
   <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">UDP mcast</text>
   <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Regional endpoint</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">/hl-mbo &amp; /hl-tob</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="400" letter-spacing="-0.4" fill="currentColor">/hl-mbo · /hl-tob · xyz</text>
   <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">primary + failover metro</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">bearer.ofk_</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
@@ -34,7 +34,7 @@ You do **not** need this receiver to access the Hyperliquid feeds. Your `ofk_` k
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Local interface · tn0</text>
   <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Multicast consumer</text>
-  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">233.84.178.27–28</text>
+  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">233.84.178.27–30</text>
   <text x="930" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">unmodified binary frames</text>
 </svg>
 
@@ -61,7 +61,7 @@ Run `scripts/tn0-setup.sh` once as root on your Linux host:
 sudo scripts/tn0-setup.sh
 ```
 
-The script creates a dummy interface named `tn0` and replaces the host's routes for `233.84.178.0/24` and `239.84.179.0/24` with routes to `tn0`. The Hyperliquid feeds use `233.84.178.0/24` only. Consumers that join without specifying an interface follow those routes, so check for conflicts with existing multicast traffic before running the script.
+The script creates a dummy interface named `tn0` and replaces the host's routes for `233.84.178.0/24` and `239.84.179.0/24` with routes to `tn0`. The four Hyperliquid feeds use `233.84.178.0/24` only. Consumers that join without specifying an interface follow those routes, so check for conflicts with existing multicast traffic before running the script.
 
 To remove the interface and routes later:
 
@@ -71,27 +71,27 @@ sudo scripts/tn0-setup.sh --remove
 
 ## 3. Start `tn-edge-recv`
 
-Save your `ofk_` key from Console into a mode-600 file such as `~/hl.key`.
+Save your `ofk_` key from Console into `~/.config/optimum-feed.key` (mode 600). The same file is used for Hyperliquid and Robinhood Chain.
 
 Market-by-order only (the default feeds):
 
 ```bash
-tn-edge-recv -key-file ~/hl.key \
+tn-edge-recv -key-file ~/.config/optimum-feed.key \
   -url wss://turbo-cmh.getoptimum.io/hl-mbo
 ```
 
 Top-of-book only:
 
 ```bash
-tn-edge-recv -feeds hyper-hl-tob -key-file-tob ~/hl.key \
+tn-edge-recv -feeds hyper-hl-tob,hyper-xyz-tob -key-file-tob ~/.config/optimum-feed.key \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
 ```
 
 Both feed groups in one process (pass the same key file twice when your account's key includes both feeds):
 
 ```bash
-tn-edge-recv -feeds hyper-hl-mbo,hyper-hl-tob \
-  -key-file ~/hl.key -key-file-tob ~/hl.key \
+tn-edge-recv -feeds hyper-hl-mbo,hyper-xyz-mbo,hyper-hl-tob,hyper-xyz-tob \
+  -key-file ~/.config/optimum-feed.key -key-file-tob ~/.config/optimum-feed.key \
   -url wss://turbo-cmh.getoptimum.io/hl-mbo \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
 ```

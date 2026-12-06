@@ -1,11 +1,11 @@
 ---
 title: Hyperliquid quick start
-description: Install the hlfeed CLI, connect with your feed key, and stream Hyperliquid Level 4 (L4) market-by-order events, rebuilt order books, or Level 1 (L1) top-of-book quotes as JSON lines.
+description: Install the hlfeed CLI, connect with your feed key, and stream native and HIP-3 Hyperliquid feeds as JSON lines.
 ---
 
 # Hyperliquid quick start
 
-The `hlfeed` command-line tool connects to `/hl-mbo` or `/hl-tob` (or both at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
+The `hlfeed` command-line tool connects to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, or `/hl-tob-xyz` (or several at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="hlfeed reads your mode-600 key file, opens a compressed WebSocket to the selected metro, and writes JSON lines for events or rebuilt order books to stdout" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -93,19 +93,21 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 {"type":"book","channel":1,"symbol":"BTC","instrument_id":0,"block":1236448393,"ts":1795766610393166865,"bids":[{"price":"61814.0","qty":"0.12955","orders":1},{"price":"61812.0","qty":"0.16178","orders":1},{"price":"61808.0","qty":"0.25223","orders":1}],"asks":[{"price":"61815.0","qty":"3.14458","orders":14},{"price":"61816.0","qty":"3.76925","orders":9},{"price":"61817.0","qty":"5.48907","orders":18}]}
 ```
 
-## 5. Stream top-of-book quotes
+## 5. Stream top of book, and HIP-3 markets
 
-If your plan includes Level 1 (L1) top of book (`/hl-tob`), switch `-feed` to `tob`:
-
-```bash
-hlfeed -feed tob -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC
-```
-
-To stream both feeds in one process, pass them together:
+Top of book is `-feed tob` (`/hl-tob`):
 
 ```bash
-hlfeed -feed mbo,tob -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC,ETH
+hlfeed -feed tob -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC
 ```
+
+HIP-3 (trade.xyz) is a separate feed. Pass `mbo-xyz` or `tob-xyz`, and name symbols with the `xyz:` prefix. This is the shape Console prints on **My feeds and keys** when those feeds are active:
+
+```bash
+hlfeed -feed tob,tob-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC,ETH,xyz:TSLA
+```
+
+Full book is `mbo` and `mbo-xyz`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
 
 Example output from `tob` once the instrument definition arrives:
 
@@ -119,12 +121,12 @@ Example output from `tob` once the instrument definition arrives:
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-feed` | `mbo` | Comma-separated feeds: `mbo` (L4 full order book) or `tob` (L1 top of book) |
+| `-feed` | `mbo` | Comma-separated feeds: `mbo`, `mbo-xyz` (full book), `tob`, `tob-xyz` (top of book). `xyz` is trade.xyz HIP-3 |
 | `-metro` | *(required)* | Regional metro: `nrt`, `iad`, or `cmh` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
 | `-depth` | `10` | Price levels per side in `-mode book` |
-| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH` |
+| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH` or `xyz:TSLA` |
 
 When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, duplicate-frame, and reconnect counts.
 
