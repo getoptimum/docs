@@ -1,0 +1,151 @@
+---
+title: Client library and direct WebSocket
+description: Consume Hyperliquid feeds in Go using client, wire, and book packages, or connect directly with any WebSocket library.
+---
+
+# Client library and direct WebSocket
+
+To decode Hyperliquid feeds inside your own process without local multicast, use the Go library (`github.com/getoptimum/hyperliquid-feed`) or connect directly with any WebSocket client that supports `permessage-deflate`.
+
+Each binary WebSocket message is a container holding one or more frames packed back to back. Each frame is prefixed by a 1-byte port and a 2-byte little-endian length.
+
+<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A compressed binary WebSocket message unpacks into container entries of 1-byte port and 2-byte length, each followed by one binary frame of up to 1232 bytes" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+  <defs>
+    <marker id="hl-cont-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
+    </marker>
+  </defs>
+  <line x1="332" y1="124" x2="408" y2="124" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.25" marker-end="url(#hl-cont-arrow)"></line>
+  <text x="370" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">inflate</text>
+  <line x1="708" y1="124" x2="784" y2="124" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.25" marker-end="url(#hl-cont-arrow)"></line>
+  <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">split</text>
+  <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
+  <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">WebSocket message</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Binary frame</text>
+  <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">permessage-deflate</text>
+  <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">text frame = lag notice</text>
+  <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
+  <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Container entry</text>
+  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">u8 port + u16 len</text>
+  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">0 mkt · 1 ref · 2 snap</text>
+  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">len 24..1232 (LE)</text>
+  <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
+  <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Your handler</text>
+  <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Decoded frames</text>
+  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">24-byte header + msgs</text>
+  <text x="930" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">0x4444 MBO · 0x445A TOB</text>
+</svg>
+
+## Go client library
+
+`github.com/getoptimum/hyperliquid-feed` exports three packages:
+
+* `client` — connects with `bearer.<key>` and `permessage-deflate`, reconnects with backoff, reorders out-of-order frames (`ReorderWait` 2 ms default), and drops duplicates.
+* `wire` — parses containers, frames, and every message type, and formats scaled prices and quantities with `wire.Scale`.
+* `book` — rebuilds order books from MBO snapshots and deltas and exposes aggregated price levels via `Instrument.Levels(depth)`.
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/getoptimum/hyperliquid-feed/book"
+	"github.com/getoptimum/hyperliquid-feed/client"
+	"github.com/getoptimum/hyperliquid-feed/wire"
+)
+
+func main() {
+	key, err := client.ReadKeyFile(os.ExpandEnv("$HOME/.config/optimum-feed.key"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	url, err := client.Endpoint("cmh", "mbo")
+	if err != nil {
+		log.Fatal(err)
+	}
+	books := book.New(myListener{}) // implements book.Listener
+	err = client.Subscribe(context.Background(), client.Options{
+		URL: url,
+		Key: key,
+		OnFrame: func(port wire.Port, frame []byte) error {
+			_ = books.Frame(port, frame) // malformed frame returns an error and is skipped
+			return nil
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+### Key behaviors of `client.Subscribe`
+
+* **Automatic reconnect:** Reconnects with exponential backoff on network drops, HTTP 503, or 5 seconds of silence.
+* **Multiple feeds:** Use `client.SubscribeAll` to consume several feeds at once (for example `mbo` and `mbo-xyz`) inside one process.
+* **Fatal handshake errors return immediately:** `ErrCompressionRequired` (HTTP 400), `ErrKeyRejected` (HTTP 401/403), `ErrNotSelected` (subprotocol stripped), and `ErrInvalidKey` do not loop.
+* **Frame buffer lifetime:** The `frame` slice passed to `OnFrame` is only valid during the callback; copy it if you retain it across calls.
+* **Reading consistent books:** Read `Instrument.Levels(depth)` inside `Listener.Boundary`, at the end of each Hyperliquid block, rather than mid-block.
+* **Manual decoding:** Call `wire.ParseFrame` (MBO) or `wire.ParseFrameAs(wire.MagicTOB, frame)`, then iterate with `wire.NextMessage` and the `wire.Decode*` functions.
+
+## Connecting directly with your own WebSocket client
+
+Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` and read the binary frames, without installing `hyperliquid-feed`. Going direct makes sense if your stack already decodes the DoubleZero edge feed format, you write in a language other than Go (C++, Rust, Python, Java), you want full control over buffering, threading, and timestamps with no extra process, or you only need top-of-book quotes (which resend every ~15 s and need no book rebuild).
+
+### What you write vs. what the client does
+
+| | Connect & auth | Decompress | Split containers | Order & dedup | Reconnect & failover | Decode messages | Rebuild books (MBO) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Direct, MBO** | You write it | You write it | You write it | You write it | You write it | You write it | You write it |
+| **Direct, TOB** | You write it | You write it | You write it | You write it | You write it | You write it | Not needed |
+| **`hlfeed` CLI** | Done | Done | Done | Done | Done | Done | Done |
+| **Go packages** | Done | Done | Done | Done | Done | Done | Done |
+
+### What going direct takes
+
+Everything below is specified in full in [Wire format](/traders/hyperliquid/wire-format). Work through this checklist when writing a direct client:
+
+1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), and `iad` (Washington, D.C.). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3). Each feed is its own connection; one key can hold several.
+2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, or one whose region excludes the metro gets HTTP 401 or 403, with no reason given.
+3. **Compression:** Offer `permessage-deflate` with no context takeover (`server_no_context_takeover`, 15-bit window). A client that does not offer it gets HTTP 400.
+4. **Messages:** Binary, up to about 60 KB (allow at least 1 MiB). Each is a container of frames: `u8 port`, `u16 length`, `frame`, little-endian, with lengths `24` to `1232`. If any length or port is invalid, discard the whole message. A text message is a JSON notice (`{"type":"lag",…}`) that the server skipped a client that fell behind.
+5. **Sequencing:** Sequence Numbers run per `(channel, port)` with no gaps. The server forwards the first copy of each message to arrive over several paths, so frames can overtake each other. Drop duplicates, and hold an early frame for a few milliseconds before treating missing ones as lost.
+6. **Sessions:** A new `Reset Count` means the publisher restarted: discard that channel's books and sequence numbers and start over.
+7. **Reference data:** Instrument definitions (symbol, price, and size exponents) arrive over each 30-second cycle. Until one arrives, that instrument's prices cannot be scaled.
+8. **Books (MBO only):** Buffer deltas until an instrument's snapshot arrives (each instrument about every 15 s), then replay from its anchor. Track `Per-Instrument Seq`, and rebuild after an `InstrumentReset` or a gap.
+9. **Liveness:** Something arrives at least every second. Treat 5 s of silence as a stalled path and reconnect.
+
+### A first connection in Python
+
+This minimal script verifies your key, compression handshake, and container framing (`pip install websockets`). It prints each frame's port, sequence number, and byte length without decoding the binary message payloads — see [Wire format](/traders/hyperliquid/wire-format) to decode individual messages:
+
+```python
+import os
+from websockets.sync.client import connect   # pip install websockets
+
+key = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
+url = "wss://turbo-cmh.getoptimum.io/hl-tob"     # metro in your key's region
+
+# Sends the key as the subprotocol and offers permessage-deflate (the default).
+with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
+    for msg in ws:
+        if isinstance(msg, str):                  # JSON notice, e.g. {"type":"lag",...}
+            print("notice", msg)
+            continue
+        i = 0
+        while i < len(msg):                       # container: port, length, frame
+            port = msg[i]
+            n = int.from_bytes(msg[i + 1:i + 3], "little")
+            frame = msg[i + 3:i + 3 + n]
+            i += 3 + n
+            seq = int.from_bytes(frame[4:12], "little")
+            print(("mktdata", "refdata", "snapshot")[port], seq, len(frame), "bytes")
+```
+
+Decoded by `wire` (or your own decoder following [Wire format](/traders/hyperliquid/wire-format)), an `OrderAdd` or `Quote` yields fields matching the JSON schema:
+
+```json
+{"type":"add","channel":1,"symbol":"BTC","instrument_id":0,"seq":89415997,"order_id":617843541613,"side":"bid","price":"61825.0","qty":"0.00082","flags":1,"ts":1795766670388000000}
+```
