@@ -54,3 +54,4 @@ All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-d
 * [Endpoints](/traders/endpoints) lists every regional host, feed path, compression rule, and status code.
 * [Hyperliquid](/traders/hyperliquid/) walks through the feeds, the `hlfeed` CLI, the Go client, optional multicast delivery, and the binary wire format.
 * [Robinhood Chain](/traders/robinhood-chain/) walks through connecting to `/rh` and reading sequencer messages.
+* [Benchmark](/traders/benchmark) is the method for comparing arrival time with the public feed from one host.

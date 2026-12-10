@@ -5,7 +5,7 @@ description: Regional WebSocket endpoints, feed paths, required compression, fai
 
 # Endpoints
 
-Each region has one load-balanced endpoint on TCP port 443. Every server behind it subscribes to all Optimum nodes in that region and forwards the first copy of each message. Connect to the region closest to your host, and pick the path for the feed you want.
+Each region has one load-balanced endpoint on TCP port 443. Connect to the hostname, once. The load balancer chooses a server, and that server forwards the first copy of each message it has from the Optimum nodes in the region. Do not pin one address behind the hostname, and do not open a second connection to the same feed to look for a faster server: a second connection uses another slot of that feed's limit, in every region. Connect to the region closest to your host, and pick the path for the feed you want.
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., or Columbus Ohio, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -67,7 +67,7 @@ A client that does not offer compatible compression is refused before the upgrad
 
 ## Failover
 
-Within a region, one URL is enough because every server behind the load balancer reads all of that region's Optimum nodes. For Hyperliquid resilience across regions, configure a second region's URL as your fallback (for example, `turbo-iad.getoptimum.io` after `turbo-cmh.getoptimum.io`).
+Within a region, one URL is enough because every server behind the load balancer reads all of that region's Optimum nodes. For Hyperliquid resilience across regions, keep a second region's URL as your fallback (for example, `turbo-iad.getoptimum.io` after `turbo-cmh.getoptimum.io`) and open it only when the first connection fails. An open fallback counts toward the same per-feed limit as the primary. See [Authentication](/traders/authentication).
 
 ## Status and close codes
 
@@ -75,7 +75,7 @@ Within a region, one URL is enough because every server behind the load balancer
 | --- | --- | --- |
 | **HTTP 101** | Upgrade accepted | Read frames; confirm `Sec-WebSocket-Protocol` echoes `bearer.<key>` |
 | **HTTP 400** | Compression not offered or incompatible | Enable `permessage-deflate` with `server_no_context_takeover` (15-bit window) |
-| **HTTP 401** | Authentication or authorization refused | Verify the key, that the feed and metro region are active on your account, and connection limits |
+| **HTTP 401** or **403** | Authentication or authorization refused | The key was not accepted. Verify the key, that the feed and metro region are active on your account, and that this feed is under its live connection limit. Either code is the same refusal |
 | **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, `/hl-tob-xyz`, or `/rh` |
 | **HTTP 426** | Not a WebSocket upgrade | Connect with a WebSocket client over `wss://` |
 | **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry with backoff; you will usually land on a healthy server, or fail over to another region |

@@ -310,3 +310,15 @@ Additional event types emitted by `hlfeed`:
 * `execute` (MBO): `channel`, `symbol`, `instrument_id`, `seq`, `order_id`, `trade_id`, `price`, `qty`, `aggressor` (`"buy"`, `"sell"`, `"unknown"`), `full_fill` (`bool`), `ts`.
 * `reset` (MBO): `channel`, `symbol`, `instrument_id`, `reason`, `ts`.
 * `status` (`-mode book`): `"ready"` (book consistent), `"resync"` (rebuilding from next snapshot), or channel-wide `"channel_reset"` (no `symbol` or `instrument_id`).
+
+## Measuring latency
+
+Three clocks show up on a frame, and they answer different questions.
+
+* **Send Timestamp** (frame header) is the publisher's clock in Tokyo, the moment that publisher emitted the frame.
+* **Quote Source Timestamp** is the Hyperliquid block time.
+* **Trade Source Timestamp** is the fill time.
+
+Delivery delay on your host is your local receive time minus **Send Timestamp**. That number includes your clock's error against the publisher, so correct the host clock (NTP, or a boundary clock you already trust) before you treat it as network delay. Source Timestamp is the venue's event time, which is earlier than publish, so it is not a delivery delay.
+
+To compare Optimum with another feed, race them on one host and subtract the two local receive times for the same event. Both sockets share one clock, so the difference does not depend on the exchange clock or on syncing two machines. Match a Hyperliquid trade on its trade id, and a Robinhood Chain block on `sequenceNumber`. Run that on the machine you will trade from, in the region whose endpoint you will use (`nrt`, `iad`, or `cmh` for Hyperliquid, `nrt` for Robinhood Chain). One Optimum connection is the measurement: a second connection to the same feed, including another region, counts against the live connection limit and is not a faster copy of the first. The method and a script are on [Benchmark](/traders/benchmark).
