@@ -66,7 +66,9 @@ def read_public():
         ws.send(json.dumps({"method": "subscribe", "subscription": {"type": "trades", "coin": COIN}}))
         for raw in ws:
             now = time.time_ns()
-            data = json.loads(raw).get("data") or []
+            data = json.loads(raw).get("data")
+            if not isinstance(data, list):   # subscriptionResponse carries the subscription, not trades
+                continue
             with lock:
                 for trade in data:
                     public.setdefault(trade["tid"], now)

@@ -57,7 +57,7 @@ Your organization has one feed key that opens every active feed on the account.
 
 The Store order summary is the clock: due today is $1 for a 24-hour test, which starts once the payment is processed. When it ends, the period price is charged. Each plan is tested on its own. A cart is tested only when every plan in it is still untested; a plan you have already tested is charged for its first period at checkout. During the test, connection and plan changes on Billing are free until it ends.
 
-Cancel a card subscription on **Account → Billing** (the **Cancel** button on that subscription, not the Stripe billing page, which holds the card and invoices). Canceling stops the next renewal, and the feeds keep working until the end of the period you paid for. You can resume until then. Nothing is refunded.
+Cancel a card subscription on **Account → Billing** (the **Cancel** button on that subscription, not the Stripe billing page, which holds the card and invoices). Canceling stops the next charge. During the test, that charge is the first period price: the feeds keep working until the test ends, and the period price is not charged. After the test, the feeds keep working until the end of the period already paid for. You can resume until then. Nothing is refunded.
 
 A USDC prepay has no test and is not canceled. Billing shows the date it runs to. Extend it from the Store.
 
