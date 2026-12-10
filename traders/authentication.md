@@ -47,11 +47,19 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
     * **Hyperliquid — HIP-3 Markets (Top of Book & Trades)** (`/hl-tob-xyz`, trade.xyz)
     * **Hyperliquid — Native Perps (Market by Order)** (`/hl-mbo`)
     * **Hyperliquid — HIP-3 Markets (Market by Order)** (`/hl-mbo-xyz`, trade.xyz)
-3. Pay by **Card** or **USDC**, for **1 day**, **1 week**, or **1 month**. By card, due today is $1 to start testing; when the test ends, the period price is charged, and feeds you add during the test are billed when it ends. USDC is a prepayment for that period, with no test.
+3. Pay by **Card** or **USDC**, for **1 day**, **1 week**, or **1 month**. By card, due today is $1 for a 24-hour test. The test starts once that payment is processed. When it ends, the period price is charged automatically, and feeds you add during the test are billed when it ends. USDC is a prepayment for that period, with no test.
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.
 
-Your organization has one feed key that opens every active feed on the account. Manage subscriptions and cancellations under **Account → Billing**.
+Your organization has one feed key that opens every active feed on the account.
+
+## The card test and cancellation
+
+The Store order summary is the clock: due today is $1 for a 24-hour test, which starts once the payment is processed. When it ends, the period price is charged. Each plan is tested on its own. A cart is tested only when every plan in it is still untested; a plan you have already tested is charged for its first period at checkout. During the test, connection and plan changes on Billing are free until it ends.
+
+Cancel a card subscription on **Account → Billing** (the **Cancel** button on that subscription, not the Stripe billing page, which holds the card and invoices). Canceling stops the next renewal, and the feeds keep working until the end of the period you paid for. You can resume until then. Nothing is refunded.
+
+A USDC prepay has no test and is not canceled. Billing shows the date it runs to. Extend it from the Store.
 
 ## Store the key on your host
 
@@ -76,8 +84,8 @@ Do not put the key in the URL path. TLS (`wss://`) is required on every endpoint
 
 ## Feed scope and connection limits
 
-* **Feed and region scope:** A key only opens paths for feeds active on your account in the regions your plan covers (**Americas** covers `cmh` and `iad`; **Tokyo** covers `nrt`; **Global** covers all metros). Connecting to an inactive feed or an excluded metro is refused with HTTP 401.
-* **Connection limit:** Each plan sets a live connection limit per feed (2 included by default, up to 10 total). Limits are counted per relay server; each feed path counts independently.
+* **Feed and region scope:** A key only opens paths for feeds active on your account in the regions your plan covers (**Americas** covers `cmh` and `iad`; **Tokyo** covers `nrt`; **Global** covers all metros). Connecting to an inactive feed or an excluded metro is refused with HTTP 401 or 403.
+* **Connection limit:** Each plan includes 2 live connections per feed, and Billing can raise that to 10. The count is for that feed on your key, across every region: one connection in Tokyo and one in Ohio are two. Each feed path has its own count, so `/hl-tob` and `/hl-tob-xyz` do not share a limit. A fallback socket you leave open uses one of those connections, so keep it closed until the primary connection fails. A connection past the limit is refused with HTTP 401 or 403.
 * **Expiry:** When a subscription or prepaid period ends, access stops and open sockets close.
 
 ## Rotating an exposed key
@@ -86,7 +94,7 @@ If you suspect a key has been leaked, open **Feeds → My feeds and keys** in Co
 
 ## Refusals and closes
 
-A refused upgrade returns HTTP 401. All key failures return the same 401 without revealing which check failed:
+A refused upgrade returns HTTP 401. The same refusal can also arrive as HTTP 403. Treat either code as a rejected key: the response does not say which check failed, and retrying it will not succeed until that check changes. Both codes cover:
 
 * missing key
 * unknown, rotated, or revoked key

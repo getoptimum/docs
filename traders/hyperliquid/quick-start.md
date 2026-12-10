@@ -132,6 +132,6 @@ When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with me
 
 ## Next steps
 
-* [Client library](/traders/hyperliquid/client-library) shows how to consume frames in Go or from your own WebSocket client.
-* [Wire format](/traders/hyperliquid/wire-format) documents every binary message layout and JSON line type.
-* [Troubleshoot](/traders/help/troubleshoot) covers HTTP 400/401/503 errors and startup timing.
+* [Client library](/traders/hyperliquid/client-library) shows how to consume frames in Go, and a Python example that prints quotes and trades.
+* [Wire format](/traders/hyperliquid/wire-format) documents every binary message layout, JSON line type, and which timestamp to use for latency.
+* [Troubleshoot](/traders/help/troubleshoot) covers HTTP 400, 401, 403, and 503, and startup timing.

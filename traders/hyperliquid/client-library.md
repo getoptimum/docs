@@ -108,7 +108,7 @@ Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` a
 Everything below is specified in full in [Wire format](/traders/hyperliquid/wire-format). Work through this checklist when writing a direct client:
 
 1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), and `iad` (Washington, D.C.). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3). Each feed is its own connection; one key can hold several.
-2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, or one whose region excludes the metro gets HTTP 401 or 403, with no reason given.
+2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, a metro the plan does not cover, or a live connection limit already full returns HTTP 401 or HTTP 403, with no reason given. Either code is the same refusal. The limit is per feed, across every region.
 3. **Compression:** Offer `permessage-deflate` with no context takeover (`server_no_context_takeover`, 15-bit window). A client that does not offer it gets HTTP 400.
 4. **Messages:** Binary, up to about 60 KB (allow at least 1 MiB). Each is a container of frames: `u8 port`, `u16 length`, `frame`, little-endian, with lengths `24` to `1232`. If any length or port is invalid, discard the whole message. A text message is a JSON notice (`{"type":"lag",…}`) that the server skipped a client that fell behind.
 5. **Sequencing:** Sequence Numbers run per `(channel, port)` with no gaps. The server forwards the first copy of each message to arrive over several paths, so frames can overtake each other. Drop duplicates, and hold an early frame for a few milliseconds before treating missing ones as lost.
@@ -142,6 +142,74 @@ with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
             i += 3 + n
             seq = int.from_bytes(frame[4:12], "little")
             print(("mktdata", "refdata", "snapshot")[port], seq, len(frame), "bytes")
+```
+
+### Printing quotes and trades
+
+The script above only checks the handshake. This one decodes top-of-book `Quote` and `Trade` messages on `/hl-tob` (the same layouts are on `/hl-tob-xyz`) and prints the symbol once its `InstrumentDefinition` has arrived. Prices and sizes are scaled with that definition's exponents. See [Wire format](/traders/hyperliquid/wire-format) for every offset.
+
+```python
+import os
+import struct
+from websockets.sync.client import connect   # pip install websockets
+
+key = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
+url = "wss://turbo-nrt.getoptimum.io/hl-tob"   # one connection; a second region counts against the same limit
+
+def text(raw):
+    return raw.split(b"\0", 1)[0].decode()
+
+def i64(b):
+    return int.from_bytes(b, "little", signed=True)
+
+def u64(b):
+    return int.from_bytes(b, "little")
+
+def dec(n, exp):
+    # Exact decimal. A binary float cannot hold every price.
+    sign = "-" if n < 0 else ""
+    digits = f"{abs(n):0{-exp + 1}d}" if exp < 0 else str(abs(n)) + "0" * exp
+    if exp >= 0:
+        return sign + digits
+    return sign + digits[:exp] + "." + digits[exp:]
+
+# instrument id -> symbol, price exponent, quantity exponent
+books = {}
+
+def messages(buf):
+    i = 0
+    while i + 3 <= len(buf):
+        n = int.from_bytes(buf[i + 1:i + 3], "little")
+        frame = buf[i + 3:i + 3 + n]
+        i += 3 + n
+        o = 24
+        while o + 4 <= len(frame):
+            mlen = frame[o + 1]
+            if mlen < 4 or o + mlen > len(frame):
+                break
+            yield frame[o], frame[o:o + mlen]
+            o += mlen
+
+with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
+    for raw in ws:
+        if isinstance(raw, str):
+            continue
+        for kind, msg in messages(raw):
+            iid = int.from_bytes(msg[4:8], "little")
+            if kind == 0x02 and len(msg) >= 93:          # InstrumentDefinition
+                px = struct.unpack_from("b", msg, 91)[0]
+                qx = struct.unpack_from("b", msg, 92)[0]
+                books[iid] = (text(msg[10:74]), px, qx)
+            elif kind == 0x03 and iid in books:          # Quote
+                sym, px, qx = books[iid]
+                bid, bsz = dec(i64(msg[20:28]), px), dec(u64(msg[28:36]), qx)
+                ask, asz = dec(i64(msg[36:44]), px), dec(u64(msg[44:52]), qx)
+                print(f"quote {sym} {bid} x {bsz} / {ask} x {asz}")
+            elif kind == 0x04 and iid in books:          # Trade
+                sym, px, qx = books[iid]
+                price, qty = dec(i64(msg[20:28]), px), dec(u64(msg[28:36]), qx)
+                tid = u64(msg[36:44])
+                print(f"trade {sym} {price} x {qty} tid {tid}")
 ```
 
 Decoded by `wire` (or your own decoder following [Wire format](/traders/hyperliquid/wire-format)), an `OrderAdd` or `Quote` yields fields matching the JSON schema:

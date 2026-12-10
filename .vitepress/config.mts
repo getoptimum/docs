@@ -195,6 +195,7 @@ function sidebarTraders() {
       text: "Help",
       collapsed: false,
       items: [
+        { text: "Benchmark", link: "/traders/benchmark" },
         { text: "Troubleshoot", link: "/traders/help/troubleshoot" },
       ],
     },
