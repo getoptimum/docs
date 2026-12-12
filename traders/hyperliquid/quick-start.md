@@ -26,7 +26,7 @@ The `hlfeed` command-line tool connects to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, 
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">CLI</text>
   <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">hlfeed</text>
   <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">deflate + reorder + decode</text>
-  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">nrt · iad · cmh</text>
+  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">nrt · iad · cmh · lhr</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">JSON lines</text>
   <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Events or books</text>
@@ -54,7 +54,7 @@ export PATH="$PATH:$(go env GOPATH)/bin"
 
 ## 3. Stream market-by-order events
 
-Pick the metro nearest your host (`nrt`, `iad`, or `cmh`):
+Pick the metro nearest your host (`nrt`, `iad`, `cmh`, or `lhr`):
 
 ```bash
 hlfeed -feed mbo -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC,ETH
@@ -122,7 +122,7 @@ Example output from `tob` once the instrument definition arrives:
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-feed` | `mbo` | Comma-separated feeds: `mbo`, `mbo-xyz` (full book), `tob`, `tob-xyz` (top of book). `xyz` is trade.xyz HIP-3 |
-| `-metro` | *(required)* | Regional metro: `nrt`, `iad`, or `cmh` |
+| `-metro` | *(required)* | Regional metro: `nrt`, `iad`, `cmh`, or `lhr` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
 | `-depth` | `10` | Price levels per side in `-mode book` |

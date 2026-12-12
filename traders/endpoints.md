@@ -7,7 +7,7 @@ description: Regional WebSocket endpoints, feed paths, required compression, fai
 
 Each region has one load-balanced endpoint on TCP port 443. Connect to the hostname, once. The load balancer chooses a server, and that server forwards the first copy of each message it has from the Optimum nodes in the region. Do not pin one address behind the hostname, and do not open a second connection to the same feed to look for a faster server: a second connection uses another slot of that feed's limit, in every region. Connect to the region closest to your host, and pick the path for the feed you want.
 
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., or Columbus Ohio, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., Columbus Ohio, or London, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
     <marker id="ep-o4t-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -19,8 +19,8 @@ Each region has one load-balanced endpoint on TCP port 443. Connect to the hostn
   <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">first copy</text>
   <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Regions</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Three metros</text>
-  <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">nrt · iad · cmh</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Four metros</text>
+  <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">nrt · iad · cmh · lhr</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">all on TCP 443</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Feed path</text>
@@ -39,8 +39,9 @@ Each region has one load-balanced endpoint on TCP port 443. Connect to the hostn
 | Region | Metro code | Location | Hostname | Feeds |
 | --- | --- | --- | --- | --- |
 | Tokyo | `nrt` | AWS `ap-northeast-1` | `turbo-nrt.getoptimum.io` | Hyperliquid, Robinhood Chain |
-| Washington, D.C. | `iad` | AWS `us-east-1` | `turbo-iad.getoptimum.io` | Hyperliquid |
-| Columbus, Ohio | `cmh` | AWS `us-east-2` | `turbo-cmh.getoptimum.io` | Hyperliquid; Robinhood Chain coming soon |
+| Washington, D.C. | `iad` | AWS `us-east-1` | `turbo-iad.getoptimum.io` | Hyperliquid, Robinhood Chain |
+| Columbus, Ohio | `cmh` | AWS `us-east-2` | `turbo-cmh.getoptimum.io` | Hyperliquid, Robinhood Chain |
+| London | `lhr` | AWS `eu-west-2` | `turbo-lhr.getoptimum.io` | Hyperliquid, Robinhood Chain |
 
 All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outbound traffic, allowing TCP 443 to these hostnames is enough.
 
@@ -48,11 +49,20 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 
 | Feed | Path | Regions | Example |
 | --- | --- | --- | --- |
-| Hyperliquid Native Perps (Market by Order) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-nrt.getoptimum.io/hl-mbo` |
-| Hyperliquid HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-nrt.getoptimum.io/hl-mbo-xyz` |
-| Hyperliquid Native Perps (Top of Book & Trades) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-nrt.getoptimum.io/hl-tob` |
-| Hyperliquid HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`) | `wss://turbo-nrt.getoptimum.io/hl-tob-xyz` |
-| Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`); Columbus, Ohio (`cmh`) coming soon | `wss://turbo-nrt.getoptimum.io/rh` |
+| Hyperliquid Native Perps (Market by Order) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-mbo` |
+| Hyperliquid HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-mbo-xyz` |
+| Hyperliquid Native Perps (Top of Book & Trades) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob` |
+| Hyperliquid HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob-xyz` |
+| Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/rh` |
+
+A Robinhood Chain connection uses the infrastructure in that region:
+
+| Region | URL |
+| --- | --- |
+| Columbus, Ohio | `wss://turbo-cmh.getoptimum.io/rh` |
+| Washington, D.C. | `wss://turbo-iad.getoptimum.io/rh` |
+| Tokyo | `wss://turbo-nrt.getoptimum.io/rh` |
+| London | `wss://turbo-lhr.getoptimum.io/rh` |
 
 ## Compression is required
 

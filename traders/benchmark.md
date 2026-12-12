@@ -7,7 +7,7 @@ description: Compare Optimum for Traders with the public feed from one host, mat
 
 Compare arrival time on the machine you will trade from. Open one Optimum connection and one public connection on that host, match the same event, and subtract the two local receive times. A negative result means the Optimum frame was read first.
 
-Run this next to the endpoint you will use. For Hyperliquid that is `iad` or `cmh` when you are in the US, and `nrt` when you are in Tokyo. For Robinhood Chain the listed endpoint is `nrt`. A path from somewhere else measures that path. One Optimum socket is the whole test: the live connection limit is per feed across every region, so test one region at a time.
+Run this next to the endpoint you will use: `iad` or `cmh` in the US, `lhr` in London, and `nrt` in Tokyo, for Hyperliquid and for Robinhood Chain. A path from somewhere else measures that path. One Optimum socket is the whole test: the live connection limit is per feed across every region, so test one region at a time.
 
 Both timestamps are taken on this host when each socket delivers the event, so the comparison does not depend on the venue clock. [Measuring latency](/traders/hyperliquid/wire-format#measuring-latency) explains which field on the frame is the publisher clock and why that is a different number.
 
@@ -103,7 +103,7 @@ print(f"matched {len(deltas)}  median {statistics.median(deltas):.2f} ms")
 
 ## Robinhood Chain blocks
 
-Use the same shape against `wss://feed.mainnet.chain.robinhood.com` and `wss://turbo-nrt.getoptimum.io/rh`. Match `sequenceNumber` (see [Messages](/traders/robinhood-chain/messages)), ignore any `{"type":"lag"}` notice, and take the median of Optimum's receive time minus the official feed's. Columbus, Ohio (`cmh`) is not a listed Robinhood Chain endpoint yet, so this comparison uses Tokyo (`nrt`).
+Use the same shape against `wss://feed.mainnet.chain.robinhood.com` and the Robinhood Chain endpoint closest to this host (`nrt`, `iad`, `cmh`, or `lhr`). Match `sequenceNumber` (see [Messages](/traders/robinhood-chain/messages)), ignore any `{"type":"lag"}` notice, and take the median of Optimum's receive time minus the official feed's. The script below uses Tokyo.
 
 ```python
 import json
