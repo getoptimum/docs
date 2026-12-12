@@ -41,7 +41,7 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 ## Get a feed key in Console
 
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
-2. Under **Feeds**, open **Store**. Pick the feeds and a live connection count (each plan includes 2, up to 10). Hyperliquid is sold as **Global**, so the key connects at Tokyo, Ohio, and Washington, D.C. Robinhood Chain is served from Tokyo. The Store shows the price for the period you pick. A month is $400 for the sequencer feed, $450 for each top-of-book feed, and $1,500 for each market-by-order feed:
+2. Under **Feeds**, open **Store**. Pick the feeds and a live connection count (each plan includes 2, up to 10). Hyperliquid and Robinhood Chain are sold as **Global**, so the key connects at Tokyo, Columbus, Ohio, Washington, D.C., and London. The Store shows the price for the period you pick. A month is $400 for the sequencer feed, $450 for each top-of-book feed, and $1,500 for each market-by-order feed:
     * **Robinhood Chain — Sequencer feed** (`/rh`)
     * **Hyperliquid — Native Perps (Top of Book & Trades)** (`/hl-tob`)
     * **Hyperliquid — HIP-3 Markets (Top of Book & Trades)** (`/hl-tob-xyz`, trade.xyz)
@@ -84,7 +84,7 @@ Do not put the key in the URL path. TLS (`wss://`) is required on every endpoint
 
 ## Feed scope and connection limits
 
-* **Feed and region scope:** A key only opens paths for feeds active on your account in the regions your plan covers (**Americas** covers `cmh` and `iad`; **Tokyo** covers `nrt`; **Global** covers all metros). Connecting to an inactive feed or an excluded metro is refused with HTTP 401 or 403.
+* **Feed and region scope:** A key only opens paths for feeds active on your account in the regions your plan covers (**Americas** covers `cmh` and `iad`; **Tokyo** covers `nrt`; **London** covers `lhr`; **Global** covers all metros). Connecting to an inactive feed or an excluded metro is refused with HTTP 401 or 403.
 * **Connection limit:** Each plan includes 2 live connections per feed, and Billing can raise that to 10. The count is for that feed on your key, across every region: one connection in Tokyo and one in Ohio are two. Each feed path has its own count, so `/hl-tob` and `/hl-tob-xyz` do not share a limit. A fallback socket you leave open uses one of those connections, so keep it closed until the primary connection fails. A connection past the limit is refused with HTTP 401 or 403.
 * **Expiry:** When a subscription or prepaid period ends, access stops and open sockets close.
 

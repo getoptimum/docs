@@ -7,7 +7,7 @@ description: Connect to the Robinhood Chain sequencer feed (/rh) with your Conso
 
 Open one compressed WebSocket to `/rh`, send your `ofk_` feed key from [Console](https://console.getoptimum.xyz/), and read JSON sequencer messages.
 
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Read your ofk_ key from a mode-600 file, open a compressed WebSocket to wss://turbo-nrt.getoptimum.io/rh, and parse each JSON text frame" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Read your ofk_ key from a mode-600 file, open a compressed WebSocket to the nearest regional /rh endpoint, and parse each JSON text frame" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
     <marker id="rh-qs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -23,8 +23,8 @@ Open one compressed WebSocket to `/rh`, send your `ofk_` feed key from [Console]
   <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">mode 600, one line</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">copied from Console</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
-  <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Tokyo endpoint</text>
-  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">turbo-nrt…/rh</text>
+  <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Nearest region</text>
+  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">turbo-&lt;metro&gt;/rh</text>
   <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">bearer.ofk_ subprotocol</text>
   <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">permessage-deflate on</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
@@ -45,7 +45,14 @@ mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
 
 ## 2. Connect and read frames
 
-Connect to the Tokyo endpoint (`wss://turbo-nrt.getoptimum.io/rh` — see [Endpoints](/traders/endpoints)). Columbus, Ohio (`cmh`) is coming soon.
+Connect to the region closest to your host ([Endpoints](/traders/endpoints)). The example below uses Tokyo.
+
+| Region | URL |
+| --- | --- |
+| Columbus, Ohio | `wss://turbo-cmh.getoptimum.io/rh` |
+| Washington, D.C. | `wss://turbo-iad.getoptimum.io/rh` |
+| Tokyo | `wss://turbo-nrt.getoptimum.io/rh` |
+| London | `wss://turbo-lhr.getoptimum.io/rh` |
 
 This Python example uses `websockets` (`pip install websockets`), which negotiates `permessage-deflate` automatically and inflates each compressed text frame:
 

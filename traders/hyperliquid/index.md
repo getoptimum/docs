@@ -43,7 +43,7 @@ Optimum for Traders delivers four Hyperliquid feeds, split by depth and by marke
 
 Native paths carry Hyperliquid perpetuals. HIP-3 paths carry trade.xyz markets. Spot (`@N`) markets are not carried.
 
-In [Console](https://console.getoptimum.xyz/), each feed is its own plan, sold as **Global**. One `ofk_` key opens every feed active on your account. My feeds lists the URL for each one under **Endpoints** (Tokyo, Ohio, or Washington, D.C.).
+In [Console](https://console.getoptimum.xyz/), each feed is its own plan, sold as **Global**. One `ofk_` key opens every feed active on your account. My feeds lists the URL for each one under **Endpoints** (Tokyo, Ohio, Washington, D.C., or London).
 
 ## What the feeds carry
 

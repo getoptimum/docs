@@ -107,7 +107,7 @@ Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` a
 
 Everything below is specified in full in [Wire format](/traders/hyperliquid/wire-format). Work through this checklist when writing a direct client:
 
-1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), and `iad` (Washington, D.C.). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3). Each feed is its own connection; one key can hold several.
+1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), `iad` (Washington, D.C.), and `lhr` (London). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3). Each feed is its own connection; one key can hold several.
 2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, a metro the plan does not cover, or a live connection limit already full returns HTTP 401 or HTTP 403, with no reason given. Either code is the same refusal. The limit is per feed, across every region.
 3. **Compression:** Offer `permessage-deflate` with no context takeover (`server_no_context_takeover`, 15-bit window). A client that does not offer it gets HTTP 400.
 4. **Messages:** Binary, up to about 60 KB (allow at least 1 MiB). Each is a container of frames: `u8 port`, `u16 length`, `frame`, little-endian, with lengths `24` to `1232`. If any length or port is invalid, discard the whole message. A text message is a JSON notice (`{"type":"lag",…}`) that the server skipped a client that fell behind.

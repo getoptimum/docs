@@ -20,7 +20,7 @@ A `/rh` WebSocket delivers two kinds of JSON text frames: a compressed sequencer
   <rect x="24" y="94" width="328" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="188" y="130" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">This connection</text>
   <text x="188" y="164" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Read JSON frames</text>
-  <text x="188" y="196" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">wss://turbo-nrt.getoptimum.io/rh</text>
+  <text x="188" y="196" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">turbo-&lt;metro&gt;.getoptimum.io/rh</text>
   <text x="188" y="218" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">each sequenceNumber once</text>
   <rect x="548" y="24" width="528" height="140" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="812" y="64" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Sequencer payload</text>
@@ -88,4 +88,4 @@ Check `msg.get("type") == "lag"` before reading `messages`. The `from_seq`, `to_
 * **Compression required:** Clients must offer `permessage-deflate` and accept `server_no_context_takeover` with a 15-bit server window. Clients that do not are refused with **HTTP 400**.
 * **Client writes ignored:** `/rh` is read-only; frames you write on the socket are ignored.
 * **Reconnect codes:** A close with code **1001** means the server is draining or being replaced — reconnect automatically. A close with code **1008** means your key was rotated, revoked, or expired — check **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/).
-* **Retries:** If the endpoint returns **HTTP 503** or drops, retry with backoff; the load balancer behind `turbo-nrt.getoptimum.io` routes new connections to a healthy server.
+* **Retries:** If the endpoint returns **HTTP 503** or drops, retry with backoff; the load balancer behind the regional hostname routes new connections to a healthy server.
