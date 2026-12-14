@@ -47,7 +47,7 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
     * **Hyperliquid — HIP-3 Markets (Top of Book & Trades)** (`/hl-tob-xyz`, trade.xyz)
     * **Hyperliquid — Native Perps (Market by Order)** (`/hl-mbo`)
     * **Hyperliquid — HIP-3 Markets (Market by Order)** (`/hl-mbo-xyz`, trade.xyz)
-3. Pay by **Card** or **USDC**, for **1 day**, **1 week**, or **1 month**. By card, due today is $1 for a 24-hour test. The test starts once that payment is processed. When it ends, the period price is charged automatically, and feeds you add during the test are billed when it ends. USDC is a prepayment for that period, with no test.
+3. Pay by **Card** or **USDC**, for **1 day**, **1 week**, or **1 month**. By card, due today is $1 for a 24-hour test. The 24 hours start when your key first connects, and the test ends no later than 14 days after purchase. If the key does not connect within those 14 days, the test ends and the period price is not charged. When a test ends after a connection, the period price is charged automatically. Feeds you add during the test are billed when it ends. The order summary states this clock for the order you are placing. USDC is a prepayment for that period, with no test.
 4. Open **Feeds → My feeds and keys**. Once payment confirms, your active feeds and your organization's feed key appear there.
 5. Use **Show** or **Copy** to retrieve the `ofk_` key.
 
@@ -55,7 +55,7 @@ Your organization has one feed key that opens every active feed on the account.
 
 ## The card test and cancellation
 
-The Store order summary is the clock: due today is $1 for a 24-hour test, which starts once the payment is processed. When it ends, the period price is charged. Each plan is tested on its own. A cart is tested only when every plan in it is still untested; a plan you have already tested is charged for its first period at checkout. During the test, connection and plan changes on Billing are free until it ends.
+The Store order summary is the clock. Due today is $1 for a 24-hour test. For a plan still on its test, those 24 hours start at the key's first connection and end no later than 14 days after purchase. If the key never connects in those 14 days, the test ends and the period price is not charged. Each plan is tested on its own. A cart is tested only when every plan in it is still untested; a plan you have already tested is charged for its first period at checkout. During the test, connection and plan changes on Billing are free until it ends.
 
 Cancel a card subscription on **Account → Billing** (the **Cancel** button on that subscription, not the Stripe billing page, which holds the card and invoices). Canceling stops the next charge. During the test, that charge is the first period price: the feeds keep working until the test ends, and the period price is not charged. After the test, the feeds keep working until the end of the period already paid for. You can resume until then. Nothing is refunded.
 

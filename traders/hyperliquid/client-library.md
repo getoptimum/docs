@@ -44,15 +44,24 @@ Each binary WebSocket message is a container holding one or more frames packed b
 * `wire` — parses containers, frames, and every message type, and formats scaled prices and quantities with `wire.Scale`.
 * `book` — rebuilds order books from MBO snapshots and deltas and exposes aggregated price levels via `Instrument.Levels(depth)`.
 
+The module needs Go 1.27.3. In an empty directory:
+
+```bash
+go mod init example.com/hlfeed-demo
+go get github.com/getoptimum/hyperliquid-feed@v0.2.0
+```
+
+This program compiles as-is. It reads the key file, connects to native market-by-order in Ohio, and prints when the first frame arrives. A malformed frame is skipped. Returning an error from `OnFrame` ends `Subscribe`.
+
 ```go
 package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 
-	"github.com/getoptimum/hyperliquid-feed/book"
 	"github.com/getoptimum/hyperliquid-feed/client"
 	"github.com/getoptimum/hyperliquid-feed/wire"
 )
@@ -66,12 +75,79 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	books := book.New(myListener{}) // implements book.Listener
+	var frames int
 	err = client.Subscribe(context.Background(), client.Options{
 		URL: url,
 		Key: key,
 		OnFrame: func(port wire.Port, frame []byte) error {
-			_ = books.Frame(port, frame) // malformed frame returns an error and is skipped
+			if _, _, err := wire.ParseFrame(frame); err != nil {
+				return nil
+			}
+			frames++
+			if frames == 1 {
+				fmt.Println("first frame on", port)
+			}
+			return nil
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+To rebuild books, pass `book.New` a value that implements every method of `book.Listener`. Read levels in `Boundary`, and only for an instrument whose status is `book.Ready`. The `frame` slice is valid only during `OnFrame`.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+
+	"github.com/getoptimum/hyperliquid-feed/book"
+	"github.com/getoptimum/hyperliquid-feed/client"
+	"github.com/getoptimum/hyperliquid-feed/wire"
+)
+
+type listener struct{ books *book.Books }
+
+func (listener) Definition(uint8, *book.Instrument)          {}
+func (listener) Rebaseline(uint8, *book.Instrument)          {}
+func (listener) Clear(uint8, *book.Instrument)               {}
+func (listener) Change(uint8, *book.Instrument, book.Change) {}
+func (listener) Reset(uint8)                                 {}
+func (listener) Trade(uint8, wire.Trade)                     {}
+func (listener) FrameEnd(uint8)                              {}
+
+func (l listener) Boundary(ch uint8, _ wire.BatchBoundary) {
+	l.books.Each(func(c uint8, inst *book.Instrument) {
+		if c != ch || inst.Status != book.Ready || inst.Def == nil {
+			return
+		}
+		bids, asks := inst.Levels(1)
+		fmt.Println(wire.Text(inst.Def.Symbol[:]), "bids", len(bids), "asks", len(asks))
+	})
+}
+
+func main() {
+	key, err := client.ReadKeyFile(os.ExpandEnv("$HOME/.config/optimum-feed.key"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	url, err := client.Endpoint("cmh", "mbo")
+	if err != nil {
+		log.Fatal(err)
+	}
+	lis := &listener{}
+	lis.books = book.New(lis)
+	err = client.Subscribe(context.Background(), client.Options{
+		URL: url,
+		Key: key,
+		OnFrame: func(port wire.Port, frame []byte) error {
+			_ = lis.books.Frame(port, frame)
 			return nil
 		},
 	})
@@ -114,7 +190,7 @@ Everything below is specified in full in [Wire format](/traders/hyperliquid/wire
 5. **Sequencing:** Sequence Numbers run per `(channel, port)` with no gaps. The server forwards the first copy of each message to arrive over several paths, so frames can overtake each other. Drop duplicates, and hold an early frame for a few milliseconds before treating missing ones as lost.
 6. **Sessions:** A new `Reset Count` means the publisher restarted: discard that channel's books and sequence numbers and start over.
 7. **Reference data:** Instrument definitions (symbol, price, and size exponents) arrive over each 30-second cycle. Until one arrives, that instrument's prices cannot be scaled.
-8. **Books (MBO only):** Buffer deltas until an instrument's snapshot arrives (each instrument about every 15 s), then replay from its anchor. Track `Per-Instrument Seq`, and rebuild after an `InstrumentReset` or a gap.
+8. **Books (MBO only):** Buffer deltas until an instrument's snapshot arrives (each instrument about every 15 s), then replay from its anchor. A confirmed hole in `mktdata` frames clears every book on that channel. The snapshot that replaces them must be anchored at `S - 1` or later, where `S` is the frame that arrived after the hole. The full rules are in [Behavior and order-book rebuild rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules).
 9. **Liveness:** Something arrives at least every second. Treat 5 s of silence as a stalled path and reconnect.
 
 ### A first connection in Python

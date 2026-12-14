@@ -277,16 +277,25 @@ All offsets below include the 4-byte message header.
 ## 5. Behavior and order-book rebuild rules
 
 * **Sequence numbers and reordering:** `Sequence Number` counts frames per `(channel, port)` starting from `0`. Drop duplicates (`<=` last seen). Because regional servers arbitrate across multiple nodes, a frame can briefly overtake the previous one; hold it for a few milliseconds (2 ms in `hlfeed` and `tn-edge-recv`) before treating missing sequence numbers as a gap.
-* **Session resets:** `Reset Count` changes whenever the publisher restarts. On a change, discard that channel's books, sequence numbers, and open snapshots, and rebuild from the snapshot port (instrument definitions stay valid). Ignore stragglers from an older `Reset Count`.
+* **Session resets:** `Reset Count` changes whenever the publisher restarts. On a change, discard that channel's books, sequence numbers, and open snapshots, and rebuild from the snapshot port (instrument definitions stay valid). A frame from another `Reset Count` whose Send Timestamp is at most one second before the first frame of the current session is a straggler from the old session: drop it. It is not a new session and it is not a gap.
 * **In-place size changes:** Emitted as `OrderCancel` (reason `0`) followed by `OrderAdd` with the same `Order ID` and new quantity.
 * **Trades and executions (MBO):** A `Trade` arrives immediately before the first `OrderExecute` with the same `Trade ID`.
 * **Unrepresentable prices:** If a best price temporarily cannot be expressed at the instrument's current exponents (for example, right after Hyperliquid changes a coin's size decimals), TOB marks that side as gone until the next `InstrumentDefinition` updates the exponents.
-* **Rebuilding MBO books:**
-    1. Buffer `OrderAdd`, `OrderCancel`, and `OrderExecute` deltas (along with their frame `Sequence Number`) while an instrument is awaiting a snapshot.
-    2. Accept a snapshot only when `SnapshotBegin`, exact `Total Orders` of `SnapshotOrder` with matching `Snapshot ID`, and `SnapshotEnd` all arrive with no lost snapshot-port frames and with `Anchor Seq` at or above the instrument's minimum anchor.
-    3. Load the snapshot's orders, set the last applied `Per-Instrument Seq` to `Last Instrument Seq`, and replay buffered deltas whose frame `Sequence Number > Anchor Seq` and `Per-Instrument Seq > Last Instrument Seq` consecutively.
-    4. On any lost `mktdata` frame, `Per-Instrument Seq` hole, or `InstrumentReset`, clear affected books and wait for a fresh snapshot anchored at or after the recovery sequence.
-    5. Read aggregated book levels only at `BatchBoundary`.
+* **Rebuilding MBO books:** Keep one book per `(channel, instrument)`. Channels do not share books or sequence numbers. An instrument is usable only while it is ready. Read its aggregated levels at `BatchBoundary`, and only then.
+
+    A confirmed hole in `mktdata` frames invalidates every book on that channel, including an instrument that had no event of its own in the missing frames. Those frames may hold an `InstrumentReset` or the last update of a quiet instrument. A hole in one instrument's `Per-Instrument Seq` clears that instrument only. Another channel is unaffected.
+
+    The recovery floor is the lowest `Anchor Seq` a later snapshot may have. When frame `S` arrives after a confirmed hole, that floor is `S - 1`: a snapshot anchored at `S - 2` is too old, and one anchored at `S - 1` is new enough to be considered. Meeting the floor does not make the book ready. The snapshot still has to validate, and the deltas after it have to replay without a hole. The same floor applies on the first `mktdata` frame when its Sequence Number `S` is already above `0`: snapshots anchored below `S - 1` are too old. For example, after frame `100` the next frame is `103` and `101` and `102` are confirmed lost. A snapshot anchored at `101` is too old. One anchored at `102` meets the floor. The book is ready only after that snapshot validates and its following deltas replay consecutively.
+
+    Apply the snapshot and delta rules in this order:
+
+    1. Buffer `OrderAdd`, `OrderCancel`, and `OrderExecute` with the frame's Sequence Number while the instrument is not ready.
+    2. A snapshot is one `SnapshotBegin`, exactly `Total Orders` of `SnapshotOrder` with that `Snapshot ID`, and a `SnapshotEnd`. Discard it when another instrument's snapshot opens first, a snapshot-port frame is lost while it is open, or the end does not match the begin (`Snapshot ID`, `Anchor Seq`, or order count). Ignore a snapshot whose `Anchor Seq` is below the instrument's floor.
+    3. A ready book ignores a later snapshot unless that snapshot's `Last Instrument Seq` is above the last `Per-Instrument Seq` applied and its `Anchor Seq` is not above the last `mktdata` frame received. On a valid end that is applied, the book is exactly those orders and the last applied `Per-Instrument Seq` is `Last Instrument Seq`. Replay buffered deltas whose frame Sequence Number is above `Anchor Seq` and whose `Per-Instrument Seq` is above `Last Instrument Seq`. The `Per-Instrument Seq` values must be consecutive. A hole sends the instrument back to waiting, keeping the deltas from the hole onward.
+    4. A `Per-Instrument Seq` more than one ahead of the last applied value clears that instrument and buffers the delta until a snapshot. A duplicate at or below the last applied value is ignored.
+    5. `InstrumentReset` clears that instrument and waits for a snapshot anchored at `New Anchor Seq` or later. A ready book whose snapshot is already anchored at or after `New Anchor Seq` ignores the reset. A book event or `InstrumentReset` that cannot be read counts as lost data from that frame: wait for snapshots anchored at that frame's Sequence Number or later.
+
+    These are the rules the [`book` package](https://github.com/getoptimum/hyperliquid-feed/blob/v0.2.0/docs/wire-format.md#7-building-order-books-mbo) applies.
 
 ## 6. `hlfeed` JSON lines reference
 

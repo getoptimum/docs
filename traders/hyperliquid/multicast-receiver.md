@@ -73,30 +73,46 @@ sudo scripts/tn0-setup.sh --remove
 
 Save your `ofk_` key from Console into `~/.config/optimum-feed.key` (mode 600). The same file is used for Hyperliquid and Robinhood Chain.
 
-Market-by-order only (the default feeds):
+Name every feed you have paid for in `-feeds`, and give that feed its own URL. A feed named without its URL is refused. Native and trade.xyz are different paths.
+
+Native market-by-order:
 
 ```bash
-tn-edge-recv -key-file ~/.config/optimum-feed.key \
+tn-edge-recv -feeds hyper-hl-mbo \
+  -key-file ~/.config/optimum-feed.key \
   -url wss://turbo-cmh.getoptimum.io/hl-mbo
 ```
 
-Top-of-book only:
+Native top of book:
 
 ```bash
-tn-edge-recv -feeds hyper-hl-tob,hyper-xyz-tob -key-file-tob ~/.config/optimum-feed.key \
+tn-edge-recv -feeds hyper-hl-tob \
+  -key-file-tob ~/.config/optimum-feed.key \
   -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
 ```
 
-Both feed groups in one process (pass the same key file twice when your account's key includes both feeds):
+trade.xyz market-by-order uses `-url-xyz`. Top of book for trade.xyz uses `-url-tob-xyz` the same way:
 
 ```bash
-tn-edge-recv -feeds hyper-hl-mbo,hyper-xyz-mbo,hyper-hl-tob,hyper-xyz-tob \
-  -key-file ~/.config/optimum-feed.key -key-file-tob ~/.config/optimum-feed.key \
+tn-edge-recv -feeds hyper-xyz-mbo \
+  -key-file ~/.config/optimum-feed.key \
+  -url-xyz wss://turbo-cmh.getoptimum.io/hl-mbo-xyz
+```
+
+All four feeds in one process. One key file can cover every feed active on the account, so pass that file to both key flags:
+
+```bash
+tn-edge-recv \
+  -feeds hyper-hl-mbo,hyper-xyz-mbo,hyper-hl-tob,hyper-xyz-tob \
+  -key-file ~/.config/optimum-feed.key \
+  -key-file-tob ~/.config/optimum-feed.key \
   -url wss://turbo-cmh.getoptimum.io/hl-mbo \
-  -url-tob wss://turbo-cmh.getoptimum.io/hl-tob
+  -url-xyz wss://turbo-cmh.getoptimum.io/hl-mbo-xyz \
+  -url-tob wss://turbo-cmh.getoptimum.io/hl-tob \
+  -url-tob-xyz wss://turbo-cmh.getoptimum.io/hl-tob-xyz
 ```
 
-Replace `cmh` with your nearest metro (`nrt`, `iad`, `cmh`, or `lhr`). To configure cross-region failover, repeat `-url` or `-url-tob` with a second region (for example, `-url wss://turbo-iad.getoptimum.io/hl-mbo`). `tn-edge-recv` tries URLs in order and fails over after a dropped session or 5 seconds of silence. It holds out-of-order frames for up to 2 ms (`-reorder-wait`) so frames arrive on `tn0` in sequence order.
+Replace `cmh` with your nearest metro (`nrt`, `iad`, `cmh`, or `lhr`). To fail over one feed, repeat that feed's URL flag with the second region (for example, a second `-url wss://turbo-iad.getoptimum.io/hl-mbo`). Repeating `-url` does not fail over trade.xyz; that feed has its own flag. `tn-edge-recv` tries the URLs of each feed in order and fails over after a dropped session or 5 seconds of silence. It holds out-of-order frames for up to 2 ms (`-reorder-wait`) so frames arrive on `tn0` in sequence order.
 
 ## 4. Consume and verify
 
@@ -110,8 +126,8 @@ curl -fsS http://127.0.0.1:9311/metrics | grep '^tnrecv_'
 
 | Metric | What to watch |
 | --- | --- |
-| `tnrecv_connected{url}` | `1` for the active endpoint of each feed group you started |
-| `tnrecv_last_message_age_seconds{feed}` | Seconds since the last message (`hl-mbo`, `hl-tob`); normally under 1 second, fails over at 5 |
+| `tnrecv_connected` | `1` for the URL currently connected, labeled by feed (`hl-mbo`, `hl-mbo-xyz`, `hl-tob`, `hl-tob-xyz`) |
+| `tnrecv_last_message_age_seconds` | Seconds since the last message on that same feed; normally under 1 second, fails over at 5 |
 | `tnrecv_frames_total`, `tnrecv_bytes_total` | Frames and bytes per feed and port; should increase continuously |
 | `tnrecv_reconnects_total` | Reconnect and failover count |
 
