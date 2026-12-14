@@ -36,12 +36,7 @@ The `hlfeed` command-line tool connects to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, 
 
 ## 1. Save your feed key
 
-Copy your `ofk_` key from **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/) (see [Authentication](/traders/authentication)) and save it in a mode-600 file:
-
-```bash
-mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
-$EDITOR ~/.config/optimum-feed.key   # paste the ofk_ key on one line
-```
+Copy your `ofk_` key from **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/). If `~/.config/optimum-feed.key` already contains it, skip this step. Otherwise use [Store the key on your host](/traders/authentication#store-the-key-on-your-host), which creates a mode-600 file and does not overwrite a key you already saved.
 
 ## 2. Install `hlfeed`
 

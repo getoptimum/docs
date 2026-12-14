@@ -59,7 +59,7 @@ The feeds are built from an Optimum Hyperliquid node in Tokyo. Every order event
 The endpoint is open to any WebSocket client, but the wire payload is compressed binary frames in the DoubleZero edge feed format (MBO 3.4.0, TOB 3.3.0). You need a decoder — either Optimum's [`hyperliquid-feed`](https://github.com/getoptimum/hyperliquid-feed) (`hlfeed` CLI or Go packages) or your own.
 
 * **Without the client:** Connect to `wss://turbo-<metro>.getoptimum.io/<feed>`, send your key as the subprotocol `bearer.<key>`, and offer `permessage-deflate`. You decode the binary frames yourself in any language and handle sequencing, duplicates, reconnects, and (for MBO) rebuilding books from snapshots.
-* **With the client:** `hlfeed` prints every message, or rebuilt order books, as JSON lines, and the Go packages (`client`, `wire`, `book`) do the same inside a Go program. Both handle the compression handshake, reconnecting with backoff, putting frames back in order, dropping duplicates, and building books.
+* **With the client:** `hlfeed` prints every message, or rebuilt order books, as JSON lines, and the Go packages (`client`, `wire`, `book`) do the same inside a Go program. Both handle the compression handshake, reconnecting to that same URL with backoff, putting frames back in order, dropping duplicates, and building books. Another metro is a new URL you choose. `-metro` and `client.Endpoint` take one.
 * **Which to pick:** Go direct if you already decode this format, write in a language other than Go, or want frames inside your own engine with no extra process. Use `hlfeed` to get running in minutes or to pipe JSON into your own tools. Use the Go packages if your system is in Go. Top of book is easy to read directly; full order book is where the client saves the most work.
 
 ### The three ways in
@@ -70,7 +70,7 @@ The endpoint is open to any WebSocket client, but the wire payload is compressed
 | **What you get** | Raw binary frames | JSON lines: every message, or books per block | Callbacks with frames, decoded messages, and books |
 | **Format** | DoubleZero edge feed, MBO 3.4.0 and TOB 3.3.0 | JSON (see [Wire format](/traders/hyperliquid/wire-format)) | Go types |
 | **Order, duplicates, gaps** | You | Handled (2 ms reorder wait) | Handled |
-| **Reconnects** | You | Handled, with backoff | Handled, with backoff |
+| **Reconnects** | You | Same URL, with backoff | Same URL, with backoff |
 | **Order books** | You build them from snapshots and deltas | `-mode book` | `book.Books` |
 | **Several feeds at once** | One connection each; merge them yourself | `-feed mbo,mbo-xyz` | `client.SubscribeAll` |
 | **Extra hop** | None | A separate process, plus JSON encoding | None, inside your process |

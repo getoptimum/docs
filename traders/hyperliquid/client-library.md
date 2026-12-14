@@ -44,11 +44,11 @@ Each binary WebSocket message is a container holding one or more frames packed b
 * `wire` — parses containers, frames, and every message type, and formats scaled prices and quantities with `wire.Scale`.
 * `book` — rebuilds order books from MBO snapshots and deltas and exposes aggregated price levels via `Instrument.Levels(depth)`.
 
-The module needs Go 1.27.3. In an empty directory:
+Requires Go 1.27.3 or later, same as `hlfeed`. `@latest` follows the current release, so a newer tag is picked up without editing this page. In an empty directory:
 
 ```bash
 go mod init example.com/hlfeed-demo
-go get github.com/getoptimum/hyperliquid-feed@v0.2.0
+go get github.com/getoptimum/hyperliquid-feed@latest
 ```
 
 This program compiles as-is. It reads the key file, connects to native market-by-order in Ohio, and prints when the first frame arrives. A malformed frame is skipped. Returning an error from `OnFrame` ends `Subscribe`.
@@ -159,9 +159,9 @@ func main() {
 
 ### Key behaviors of `client.Subscribe`
 
-* **Automatic reconnect:** Reconnects with exponential backoff on network drops, HTTP 503, or 5 seconds of silence.
-* **Multiple feeds:** Use `client.SubscribeAll` to consume several feeds at once (for example `mbo` and `mbo-xyz`) inside one process.
-* **Fatal handshake errors return immediately:** `ErrCompressionRequired` (HTTP 400), `ErrKeyRejected` (HTTP 401/403), `ErrNotSelected` (subprotocol stripped), and `ErrInvalidKey` do not loop.
+* **Automatic reconnect:** Redials the same URL with exponential backoff on a network drop, HTTP 503, or 5 seconds of silence. It does not open another metro. After the socket returns, apply the [recovery rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules) to the frames that follow. A reconnect does not make a book ready.
+* **Multiple feeds:** `client.SubscribeAll` runs several feeds at once (for example `mbo` and `mbo-xyz`) inside one process. It is not a list of fallback URLs. When one feed's `Subscribe` returns, the others are stopped.
+* **Fatal handshake errors return immediately:** `ErrCompressionRequired` (HTTP 400), `ErrKeyRejected` (HTTP 401/403), `ErrNotSelected` (subprotocol stripped), and `ErrInvalidKey` do not loop. A dropped socket is not one of these.
 * **Frame buffer lifetime:** The `frame` slice passed to `OnFrame` is only valid during the callback; copy it if you retain it across calls.
 * **Reading consistent books:** Read `Instrument.Levels(depth)` inside `Listener.Boundary`, at the end of each Hyperliquid block, rather than mid-block.
 * **Manual decoding:** Call `wire.ParseFrame` (MBO) or `wire.ParseFrameAs(wire.MagicTOB, frame)`, then iterate with `wire.NextMessage` and the `wire.Decode*` functions.
@@ -172,12 +172,14 @@ Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` a
 
 ### What you write vs. what the client does
 
-| | Connect & auth | Decompress | Split containers | Order & dedup | Reconnect & failover | Decode messages | Rebuild books (MBO) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Direct, MBO** | You write it | You write it | You write it | You write it | You write it | You write it | You write it |
-| **Direct, TOB** | You write it | You write it | You write it | You write it | You write it | You write it | Not needed |
-| **`hlfeed` CLI** | Done | Done | Done | Done | Done | Done | Done |
-| **Go packages** | Done | Done | Done | Done | Done | Done | Done |
+| | Connect & auth | Decompress | Split containers | Order & dedup | Same-URL reconnect | Another metro | Decode messages | Rebuild books (MBO) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Direct, MBO** | You write it | You write it | You write it | You write it | You write it | You open the next URL | You write it | You write it |
+| **Direct, TOB** | You write it | You write it | You write it | You write it | You write it | You open the next URL | You write it | Not needed |
+| **`hlfeed` CLI** | Done | Done | Done | Done | Done, that `-metro` | You start it again with the other metro | Done | Done |
+| **Go packages** | Done | Done | Done | Done | Done, that `URL` | You pass the other URL | Done | Done |
+
+`hlfeed -metro` and `client.Endpoint` each take one metro. `SubscribeAll` does not try the next URL when the first fails. The optional [multicast receiver](/traders/hyperliquid/multicast-receiver) is the client that walks a list of URLs for one feed: repeat that feed's URL flag. A URL you have not opened does not use a connection. A second socket you leave connected is a live standby, and it uses one connection of that feed's limit the whole time. See [Failover](/traders/endpoints#failover).
 
 ### What going direct takes
 
@@ -195,7 +197,7 @@ Everything below is specified in full in [Wire format](/traders/hyperliquid/wire
 
 ### A first connection in Python
 
-This minimal script verifies your key, compression handshake, and container framing (`pip install websockets`). It prints each frame's port, sequence number, and byte length without decoding the binary message payloads — see [Wire format](/traders/hyperliquid/wire-format) to decode individual messages:
+This minimal script verifies your key, compression handshake, and container framing (`pip install websockets`). It prints each frame's port, sequence number, and byte length without decoding the binary message payloads. It reads the key file from [Store the key on your host](/traders/authentication#store-the-key-on-your-host) and does not print the key. A container with a bad port, a length outside `24..1232`, a frame that runs past the message, the wrong magic, or a schema other than `3` is skipped whole: nothing from that message is printed. See [Wire format](/traders/hyperliquid/wire-format) to decode individual messages. This script does not reconnect and does not rebuild books.
 
 ```python
 import os
@@ -204,25 +206,51 @@ from websockets.sync.client import connect   # pip install websockets
 key = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
 url = "wss://turbo-cmh.getoptimum.io/hl-tob"     # metro in your key's region
 
+MAGIC_TOB = 0x445A
+PORTS = ("mktdata", "refdata", "snapshot")
+
+def frames(buf):
+    out = []
+    i = 0
+    while i < len(buf):
+        if i + 3 > len(buf):
+            return None
+        port = buf[i]
+        n = int.from_bytes(buf[i + 1:i + 3], "little")
+        end = i + 3 + n
+        if port > 2 or n < 24 or n > 1232 or end > len(buf):
+            return None
+        frame = buf[i + 3:end]
+        if (
+            int.from_bytes(frame[0:2], "little") != MAGIC_TOB
+            or frame[2] != 3
+            or int.from_bytes(frame[22:24], "little") != n
+        ):
+            return None
+        out.append((port, n, int.from_bytes(frame[4:12], "little")))
+        i = end
+    return out
+
 # Sends the key as the subprotocol and offers permessage-deflate (the default).
 with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
     for msg in ws:
         if isinstance(msg, str):                  # JSON notice, e.g. {"type":"lag",...}
             print("notice", msg)
             continue
-        i = 0
-        while i < len(msg):                       # container: port, length, frame
-            port = msg[i]
-            n = int.from_bytes(msg[i + 1:i + 3], "little")
-            frame = msg[i + 3:i + 3 + n]
-            i += 3 + n
-            seq = int.from_bytes(frame[4:12], "little")
-            print(("mktdata", "refdata", "snapshot")[port], seq, len(frame), "bytes")
+        parsed = frames(msg)
+        if parsed is None:
+            continue
+        for port, n, seq in parsed:
+            print(PORTS[port], seq, n, "bytes")
 ```
 
 ### Printing quotes and trades
 
-The script above only checks the handshake. This one decodes top-of-book `Quote` and `Trade` messages on `/hl-tob` (the same layouts are on `/hl-tob-xyz`) and prints the symbol once its `InstrumentDefinition` has arrived. Prices and sizes are scaled with that definition's exponents. See [Wire format](/traders/hyperliquid/wire-format) for every offset.
+The script above only checks the handshake. This one decodes top-of-book `Quote` and `Trade` messages on `/hl-tob` (the same layouts are on `/hl-tob-xyz`) and prints the symbol once its `InstrumentDefinition` has arrived. Prices and sizes are scaled with that definition's exponents.
+
+It is a display of one connection, not a trading loop. It does not reorder frames, reconnect, or rebuild an order book. Those rules are in [Behavior and order-book rebuild rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules). The whole container is checked before any line is printed. A message type this script does not handle is skipped by its length. A `Quote` or `Trade` shorter than its layout is skipped, so a truncated field is never printed as a price.
+
+Update Flags bit 2 means the bid is gone and bit 3 means the ask is gone. The zero price and quantity on a gone side are not a quote. This script prints `gone`. `hlfeed` JSON uses `null` for that object. See [Wire format](/traders/hyperliquid/wire-format) for every offset.
 
 ```python
 import os
@@ -231,6 +259,10 @@ from websockets.sync.client import connect   # pip install websockets
 
 key = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
 url = "wss://turbo-nrt.getoptimum.io/hl-tob"   # one connection; a second region counts against the same limit
+
+MAGIC_TOB = 0x445A
+BID_GONE = 1 << 2
+ASK_GONE = 1 << 3
 
 def text(raw):
     return raw.split(b"\0", 1)[0].decode()
@@ -249,47 +281,98 @@ def dec(n, exp):
         return sign + digits
     return sign + digits[:exp] + "." + digits[exp:]
 
+def frames(buf):
+    out = []
+    i = 0
+    while i < len(buf):
+        if i + 3 > len(buf):
+            return None
+        port = buf[i]
+        n = int.from_bytes(buf[i + 1:i + 3], "little")
+        end = i + 3 + n
+        if port > 2 or n < 24 or n > 1232 or end > len(buf):
+            return None
+        frame = buf[i + 3:end]
+        if (
+            int.from_bytes(frame[0:2], "little") != MAGIC_TOB
+            or frame[2] != 3
+            or int.from_bytes(frame[22:24], "little") != n
+        ):
+            return None
+        out.append(frame)
+        i = end
+    return out
+
+def messages(frame):
+    out = []
+    o = 24
+    while o < len(frame):
+        if o + 4 > len(frame):
+            return None
+        mlen = frame[o + 1]
+        if mlen < 4 or o + mlen > len(frame):
+            return None
+        out.append((frame[o], frame[o:o + mlen]))
+        o += mlen
+    return out
+
 # instrument id -> symbol, price exponent, quantity exponent
 books = {}
 
-def messages(buf):
-    i = 0
-    while i + 3 <= len(buf):
-        n = int.from_bytes(buf[i + 1:i + 3], "little")
-        frame = buf[i + 3:i + 3 + n]
-        i += 3 + n
-        o = 24
-        while o + 4 <= len(frame):
-            mlen = frame[o + 1]
-            if mlen < 4 or o + mlen > len(frame):
-                break
-            yield frame[o], frame[o:o + mlen]
-            o += mlen
+def line(kind, msg):
+    if len(msg) < 8:
+        return None
+    iid = int.from_bytes(msg[4:8], "little")
+    if kind == 0x02 and len(msg) >= 93:                 # InstrumentDefinition
+        px = struct.unpack_from("b", msg, 91)[0]
+        qx = struct.unpack_from("b", msg, 92)[0]
+        books[iid] = (text(msg[10:74]), px, qx)
+    elif kind == 0x03 and len(msg) >= 60 and iid in books:  # Quote
+        sym, px, qx = books[iid]
+        flags = msg[10]
+        bid = "gone" if flags & BID_GONE else f"{dec(i64(msg[20:28]), px)} x {dec(u64(msg[28:36]), qx)}"
+        ask = "gone" if flags & ASK_GONE else f"{dec(i64(msg[36:44]), px)} x {dec(u64(msg[44:52]), qx)}"
+        return f"quote {sym} {bid} / {ask}"
+    elif kind == 0x04 and len(msg) >= 52 and iid in books:  # Trade
+        sym, px, qx = books[iid]
+        price, qty = dec(i64(msg[20:28]), px), dec(u64(msg[28:36]), qx)
+        return f"trade {sym} {price} x {qty} tid {u64(msg[36:44])}"
+    return None
 
 with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
     for raw in ws:
         if isinstance(raw, str):
             continue
-        for kind, msg in messages(raw):
-            iid = int.from_bytes(msg[4:8], "little")
-            if kind == 0x02 and len(msg) >= 93:          # InstrumentDefinition
-                px = struct.unpack_from("b", msg, 91)[0]
-                qx = struct.unpack_from("b", msg, 92)[0]
-                books[iid] = (text(msg[10:74]), px, qx)
-            elif kind == 0x03 and iid in books:          # Quote
-                sym, px, qx = books[iid]
-                bid, bsz = dec(i64(msg[20:28]), px), dec(u64(msg[28:36]), qx)
-                ask, asz = dec(i64(msg[36:44]), px), dec(u64(msg[44:52]), qx)
-                print(f"quote {sym} {bid} x {bsz} / {ask} x {asz}")
-            elif kind == 0x04 and iid in books:          # Trade
-                sym, px, qx = books[iid]
-                price, qty = dec(i64(msg[20:28]), px), dec(u64(msg[28:36]), qx)
-                tid = u64(msg[36:44])
-                print(f"trade {sym} {price} x {qty} tid {tid}")
+        parsed = frames(raw)
+        if parsed is None:
+            continue
+        chunks = []
+        for frame in parsed:
+            msgs = messages(frame)
+            if msgs is None:
+                chunks = None
+                break
+            chunks.append(msgs)
+        if chunks is None:
+            continue
+        for msgs in chunks:
+            for kind, msg in msgs:
+                item = line(kind, msg)
+                if item:
+                    print(item)
 ```
 
-Decoded by `wire` (or your own decoder following [Wire format](/traders/hyperliquid/wire-format)), an `OrderAdd` or `Quote` yields fields matching the JSON schema:
+A reviewed fixture, not a live capture, prints:
+
+```text
+quote BTC 61826.0 x 5.67775 / 61827.0 x 4.64579
+quote BTC gone / 61827.0 x 4.64579
+quote BTC 61826.0 x 5.67775 / gone
+trade BTC 61829.0 x 0.02588 tid 660144337127107
+```
+
+`hlfeed` emits `null` for a gone side. The zero fields in the binary message are not in the object:
 
 ```json
-{"type":"add","channel":1,"symbol":"BTC","instrument_id":0,"seq":89415997,"order_id":617843541613,"side":"bid","price":"61825.0","qty":"0.00082","flags":1,"ts":1795766670388000000}
+{"type":"quote","channel":1,"symbol":"BTC","instrument_id":0,"bid":{"price":"61826.0","qty":"5.67775","orders":25},"ask":null,"ts":1795766640300790162}
 ```
