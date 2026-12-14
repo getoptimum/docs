@@ -36,12 +36,7 @@ Open one compressed WebSocket to `/rh`, send your `ofk_` feed key from [Console]
 
 ## 1. Save your feed key
 
-Ensure **Robinhood Chain — Sequencer feed** is active on your account under **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/) (see [Authentication](/traders/authentication)), then save the `ofk_` key to a mode-600 file:
-
-```bash
-mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
-# Paste the ofk_ key from Console into ~/.config/optimum-feed.key on one line
-```
+Ensure **Robinhood Chain — Sequencer feed** is active on your account under **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/). If `~/.config/optimum-feed.key` already contains the `ofk_` key, skip this step. Otherwise use [Store the key on your host](/traders/authentication#store-the-key-on-your-host), which creates a mode-600 file and does not overwrite a key you already saved.
 
 ## 2. Connect and read frames
 
@@ -83,11 +78,14 @@ async def main():
 asyncio.run(main())
 ```
 
-**My feeds and keys** prints the same connection for Node 22+. Keep the key in the environment, not in the source:
+**My feeds and keys** prints the same connection for Node 22+. Read the key file from the save step. The snippet does not print it, and the key is not part of the command:
 
 ```js
-// Node 22+. Keep the key out of your code: export OPTIMUM_FEED_KEY=ofk_...
-const ws = new WebSocket("wss://turbo-nrt.getoptimum.io/rh", [`bearer.${process.env.OPTIMUM_FEED_KEY}`]);
+// Node 22+. Same file as the Python example above.
+const { readFileSync } = require("node:fs");
+const { homedir } = require("node:os");
+const key = readFileSync(`${homedir()}/.config/optimum-feed.key`, "utf8").trim();
+const ws = new WebSocket("wss://turbo-nrt.getoptimum.io/rh", [`bearer.${key}`]);
 
 ws.onmessage = (msg) => {
   const frame = JSON.parse(msg.data);

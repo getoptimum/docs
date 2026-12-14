@@ -65,12 +65,24 @@ A USDC prepay has no test and is not canceled. Billing shows the date it runs to
 
 Keep the key in a file only your user can read. Optimum's command-line tools read the key from a file path and never accept it as a command-line argument, so it stays out of shell history and process listings.
 
+Create the file once. Running this again leaves a key that is already there, and it never prints the file. A missing file is created empty, mode 600. An empty file stays empty so you can paste into it. A file that already has the key is left byte for byte, and its mode is set to 600.
+
 ```bash
-mkdir -p ~/.config && install -m 600 /dev/null ~/.config/optimum-feed.key
-# Paste the ofk_ key from Console into ~/.config/optimum-feed.key on one line
+key="$HOME/.config/optimum-feed.key"
+mkdir -p "$(dirname "$key")"
+if [ ! -e "$key" ]; then
+  install -m 600 /dev/null "$key"
+  echo "Created $key (mode 600). Paste the ofk_ key from Console onto one line."
+elif [ ! -s "$key" ]; then
+  chmod 600 "$key"
+  echo "$key is empty. Paste the ofk_ key from Console onto one line."
+else
+  chmod 600 "$key"
+  echo "Left $key unchanged."
+fi
 ```
 
-Do not send a feed key in email or chat, and do not commit it to source control.
+Paste the key with an editor, on one line. Do not send a feed key in email or chat, and do not commit it to source control. The Hyperliquid and Robinhood Chain quick starts read this same file. When it already contains the key, skip the save step on those pages.
 
 ## WebSocket handshake
 

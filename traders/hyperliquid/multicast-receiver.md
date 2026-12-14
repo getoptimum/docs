@@ -71,7 +71,7 @@ sudo scripts/tn0-setup.sh --remove
 
 ## 3. Start `tn-edge-recv`
 
-Save your `ofk_` key from Console into `~/.config/optimum-feed.key` (mode 600). The same file is used for Hyperliquid and Robinhood Chain.
+Save your `ofk_` key from Console with [Store the key on your host](/traders/authentication#store-the-key-on-your-host). That step creates `~/.config/optimum-feed.key` (mode 600) and leaves an existing key in place. The same file is used for Hyperliquid and Robinhood Chain.
 
 Name every feed you have paid for in `-feeds`, and give that feed its own URL. A feed named without its URL is refused. Native and trade.xyz are different paths.
 

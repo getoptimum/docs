@@ -295,7 +295,7 @@ All offsets below include the 4-byte message header.
     4. A `Per-Instrument Seq` more than one ahead of the last applied value clears that instrument and buffers the delta until a snapshot. A duplicate at or below the last applied value is ignored.
     5. `InstrumentReset` clears that instrument and waits for a snapshot anchored at `New Anchor Seq` or later. A ready book whose snapshot is already anchored at or after `New Anchor Seq` ignores the reset. A book event or `InstrumentReset` that cannot be read counts as lost data from that frame: wait for snapshots anchored at that frame's Sequence Number or later.
 
-    These are the rules the [`book` package](https://github.com/getoptimum/hyperliquid-feed/blob/v0.2.0/docs/wire-format.md#7-building-order-books-mbo) applies.
+    These are the rules the [`book` package](https://github.com/getoptimum/hyperliquid-feed/blob/main/docs/wire-format.md#7-building-order-books-mbo) applies.
 
 ## 6. `hlfeed` JSON lines reference
 
@@ -312,6 +312,12 @@ Live examples from `/hl-mbo` and `/hl-tob` (HIP-3 frames use channel `2` and sym
 {"type":"quote","channel":1,"symbol":"BTC","instrument_id":0,"bid":{"price":"61826.0","qty":"5.67775","orders":25},"ask":{"price":"61827.0","qty":"4.64579","orders":25},"ts":1795766640300790162}
 {"type":"status","channel":1,"symbol":"BTC","instrument_id":0,"status":"ready"}
 {"type":"book","channel":1,"symbol":"BTC","instrument_id":0,"block":1236448393,"ts":1795766610393166865,"bids":[{"price":"61814.0","qty":"0.12955","orders":1},{"price":"61812.0","qty":"0.16178","orders":1},{"price":"61808.0","qty":"0.25223","orders":1}],"asks":[{"price":"61815.0","qty":"3.14458","orders":14},{"price":"61816.0","qty":"3.76925","orders":9},{"price":"61817.0","qty":"5.48907","orders":18}]}
+```
+
+On a `quote`, `bid` and `ask` are objects with `price`, `qty`, and `orders`, or `null` when that side is gone. Update Flags bit 2 is bid gone and bit 3 is ask gone. The binary price and quantity on a gone side are `0`, and those zeros are not prices. The shape with the ask gone:
+
+```json
+{"type":"quote","channel":1,"symbol":"BTC","instrument_id":0,"bid":{"price":"61826.0","qty":"5.67775","orders":25},"ask":null,"ts":1795766640300790162}
 ```
 
 Additional event types emitted by `hlfeed`:

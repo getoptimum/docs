@@ -77,7 +77,13 @@ A client that does not offer compatible compression is refused before the upgrad
 
 ## Failover
 
-Within a region, one URL is enough because every server behind the load balancer reads all of that region's Optimum nodes. For Hyperliquid resilience across regions, keep a second region's URL as your fallback (for example, `turbo-iad.getoptimum.io` after `turbo-cmh.getoptimum.io`) and open it only when the first connection fails. An open fallback counts toward the same per-feed limit as the primary. See [Authentication](/traders/authentication).
+A dropped socket and a regional outage are different.
+
+Within a region, one URL is enough, because every server behind the load balancer reads all of that region's Optimum nodes. `hlfeed` and `client.Subscribe` redial that same URL with backoff after a network drop, HTTP 503, or 5 seconds of silence. HTTP 400, 401, and 403 stop the retry. Those codes are a rejected handshake, and dialing again will not succeed until the key, the feed, the metro, or the connection count changes. See [Refusals and closes](/traders/authentication#refusals-and-closes).
+
+Another metro is a different URL (`turbo-iad.getoptimum.io` after `turbo-cmh.getoptimum.io`, for example). The CLI and the Go client do not switch to it. Open it yourself after the first connection has failed, or pass both URLs to [`tn-edge-recv`](/traders/hyperliquid/multicast-receiver) by repeating that feed's URL flag. A URL you have only written down uses no connection. A second socket you leave open is a live standby: it counts toward the same per-feed limit as the primary for as long as it is connected. Keep it closed until the primary fails. See [Authentication](/traders/authentication).
+
+Frames after the gap still have to pass the [order-book recovery rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules) before an MBO book is usable again.
 
 ## Status and close codes
 
@@ -88,6 +94,6 @@ Within a region, one URL is enough because every server behind the load balancer
 | **HTTP 401** or **403** | Authentication or authorization refused | The key was not accepted. Verify the key, that the feed and metro region are active on your account, and that this feed is under its live connection limit. Either code is the same refusal |
 | **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, `/hl-tob-xyz`, or `/rh` |
 | **HTTP 426** | Not a WebSocket upgrade | Connect with a WebSocket client over `wss://` |
-| **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry with backoff; you will usually land on a healthy server, or fail over to another region |
+| **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry this URL with backoff. Another region is a separate URL you open yourself |
 | **WS 1001** | Server is draining or being replaced | Reconnect |
 | **WS 1008** | Key was rotated, revoked, or expired | Check **Feeds → My feeds and keys** in Console and update your key file |
