@@ -82,7 +82,7 @@ else
 fi
 ```
 
-Paste the key with an editor, on one line. Do not send a feed key in email or chat, and do not commit it to source control. The Hyperliquid and Robinhood Chain quick starts read this same file. When it already contains the key, skip the save step on those pages.
+Paste the key with an editor, on one line. `hlfeed` and Go's `client.ReadKeyFile` trim leading and trailing whitespace (including a trailing newline) and fail locally before dialing if the file is empty or contains embedded whitespace or invalid characters; other clients may pass raw whitespace on the wire unless you trim it. Do not send a feed key in email or chat, and do not commit it to source control. The Hyperliquid and Robinhood Chain quick starts read this same file. When it already contains the key, skip the save step on those pages.
 
 ## WebSocket handshake
 
