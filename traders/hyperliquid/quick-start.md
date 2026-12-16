@@ -73,6 +73,12 @@ On `stdout`, `block` lines arrive immediately; once definitions land, order even
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":580851382306592,"price":"61826.0","qty":"0.08087","aggressor":"buy","ts":1795766670757000000}
 ```
 
+In `-mode events` (the default), MBO feeds print `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`; TOB feeds print `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed to `stdout` (missing heartbeat lines do not mean a stalled connection — `hlfeed` tracks liveness internally and logs reconnects to `stderr`). `-symbols` filters per-instrument events, while `block` and channel-wide `status` lines are always printed.
+
+* **Expect:** `msg=connected` on `stderr`, immediate `block` lines on `stdout`, then `instrument` followed by `add`/`cancel`/`execute`/`trade`.
+* **If missing:** A local key-file error exits before dialing; HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is a listed perpetual — see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** You have received the `instrument` definition and live `add`/`cancel`/`execute`/`trade` lines for your symbol (for reconstructed depth, use `-mode book` below).
+
 ## 4. Stream rebuilt order books
 
 Use `-mode book` (MBO only) to rebuild full order books from snapshots and deltas and print the top `-depth` price levels per side after every block that changed the instrument:
@@ -87,6 +93,10 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 {"type":"status","channel":1,"symbol":"BTC","instrument_id":0,"status":"ready"}
 {"type":"book","channel":1,"symbol":"BTC","instrument_id":0,"block":1236448393,"ts":1795766610393166865,"bids":[{"price":"61814.0","qty":"0.12955","orders":1},{"price":"61812.0","qty":"0.16178","orders":1},{"price":"61808.0","qty":"0.25223","orders":1}],"asks":[{"price":"61815.0","qty":"3.14458","orders":14},{"price":"61816.0","qty":"3.76925","orders":9},{"price":"61817.0","qty":"5.48907","orders":18}]}
 ```
+
+* **Expect:** `{"type":"status",...,"status":"ready"}` followed by `book` lines on each changing block.
+* **If missing:** Without `-replay`, wait for both the snapshot cycle (~15 s) and the definition cycle (~30 s). If `"status":"resync"` or `"status":"channel_reset"` appears, frames were lost or the publisher restarted; hold reads until the next `"status":"ready"` — see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** `"status":"ready"` has been emitted for the instrument and has not been superseded by `"resync"` or `"channel_reset"`.
 
 ## 5. Stream top of book, and HIP-3 markets
 
@@ -111,6 +121,10 @@ Example output from `tob` once the instrument definition arrives:
 {"type":"quote","channel":1,"symbol":"BTC","instrument_id":0,"bid":{"price":"61826.0","qty":"5.67775","orders":25},"ask":{"price":"61827.0","qty":"4.64579","orders":25},"ts":1795766640300790162}
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":660144337127107,"price":"61829.0","qty":"0.02588","aggressor":"sell","ts":1795766640974000000}
 ```
+
+* **Expect:** `instrument` followed by `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade` lines. For HIP-3 (`tob-xyz` / `mbo-xyz`), expect `"channel":2` and `xyz:`-prefixed symbols.
+* **If missing:** Verify your key has the `tob` or `tob-xyz` feed active (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols — see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** Your symbol's `instrument` and first `quote` have arrived (`bid` or `ask` may be `null` when that side is empty).
 
 ## Flags reference
 

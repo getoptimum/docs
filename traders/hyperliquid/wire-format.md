@@ -276,8 +276,12 @@ All offsets below include the 4-byte message header.
 
 ## 5. Behavior and order-book rebuild rules
 
-* **Sequence numbers and reordering:** `Sequence Number` counts frames per `(channel, port)` starting from `0`. Drop duplicates (`<=` last seen). Because regional servers arbitrate across multiple nodes, a frame can briefly overtake the previous one; hold it for a few milliseconds (2 ms in `hlfeed` and `tn-edge-recv`) before treating missing sequence numbers as a gap.
-* **Session resets:** `Reset Count` changes whenever the publisher restarts. On a change, discard that channel's books, sequence numbers, and open snapshots, and rebuild from the snapshot port (instrument definitions stay valid). A frame from another `Reset Count` whose Send Timestamp is at most one second before the first frame of the current session is a straggler from the old session: drop it. It is not a new session and it is not a gap.
+* **Sequence numbers, stream identity, and reordering:**
+    * **Within one feed:** Frame `Sequence Number` counts frames per `(channel, port)` starting from `0`. Drop duplicates (`<=` last seen). Because regional servers arbitrate across multiple nodes, a frame can briefly overtake the previous one; hold it for a few milliseconds (2 ms in `hlfeed` and `tn-edge-recv`) before treating missing sequence numbers as a gap.
+    * **Combining MBO and TOB feeds:** Include the frame `Magic` (`0x4444` MBO vs `0x445A` TOB) in your deduplication and ordering key: `(magic, channel, port)`. Equal frame sequence numbers on MBO and TOB are independent streams, not duplicates (this is what `client.SubscribeAll` keys on).
+    * **Instrument state across channels:** Key instrument definitions and books by `(channel, instrument_id)`, never by `instrument_id` alone. Native perps (channel `1`) and trade.xyz (channel `2`) have independent instrument IDs, so the same numeric `instrument_id` on two channels refers to different markets.
+    * **Per-instrument sequence vs frame sequence:** `Per-Instrument Seq` (printed as `seq` in `hlfeed` JSON `add`, `cancel`, and `execute` events) is per `(channel, instrument_id)` and tracks order-book deltas. It is separate from the frame header's `Sequence Number`.
+* **Session resets and prior-session stragglers:** `Reset Count` changes whenever the publisher restarts. On a new session, discard that channel's books, per-port frame sequence numbers, and open snapshots, and rebuild from the snapshot port (instrument definitions stay valid). A frame with a different `Reset Count` whose `Send Timestamp` is at most one second before the first frame of the current session is a straggler from the replaced session: drop it (`wire.Straggler` in the Go client counts these in `Stats.Late`). It is neither a new session nor a gap.
 * **In-place size changes:** Emitted as `OrderCancel` (reason `0`) followed by `OrderAdd` with the same `Order ID` and new quantity.
 * **Trades and executions (MBO):** A `Trade` arrives immediately before the first `OrderExecute` with the same `Trade ID`.
 * **Unrepresentable prices:** If a best price temporarily cannot be expressed at the instrument's current exponents (for example, right after Hyperliquid changes a coin's size decimals), TOB marks that side as gone until the next `InstrumentDefinition` updates the exponents.
@@ -299,7 +303,12 @@ All offsets below include the 4-byte message header.
 
 ## 6. `hlfeed` JSON lines reference
 
-`hlfeed` writes one JSON object per line to `stdout`. Prices and quantities are exact decimal strings (parse as decimals, not floats). `order_id` and `trade_id` are unsigned 64-bit integers and can exceed `2^53` (use a 64-bit / `BigInt`-aware JSON parser).
+`hlfeed` writes one JSON object per line to `stdout`; connection status, reconnects, and warnings go to `stderr`. Prices and quantities are exact decimal strings (parse as decimals, not floats). `order_id` and `trade_id` are unsigned 64-bit integers and can exceed `2^53` (use a 64-bit / `BigInt`-aware JSON parser).
+
+* **`-mode events` (default):** MBO feeds (`mbo`, `mbo-xyz`) emit `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`. TOB feeds (`tob`, `tob-xyz`) emit `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed as events, so the absence of heartbeat lines on `stdout` does not indicate a stalled connection.
+* **`-mode book` (MBO feeds only):** Rebuilds books from snapshots and deltas and emits `status` (`"ready"`, `"resync"`, `"channel_reset"`) and `book` lines (top `-depth` levels per side after each changing block).
+* **`-symbols` filter:** Filters per-instrument events to the listed symbols; `block` and channel-wide `status` lines are always printed.
+* **`seq` field:** On `add`, `cancel`, and `execute`, `seq` is the instrument's `Per-Instrument Seq` within `(channel, instrument_id)`, not the frame header's `Sequence Number`.
 
 Live examples from `/hl-mbo` and `/hl-tob` (HIP-3 frames use channel `2` and symbols such as `xyz:TSLA`):
 

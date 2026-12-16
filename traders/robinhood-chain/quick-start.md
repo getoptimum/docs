@@ -106,6 +106,10 @@ selected: True
 124102841 0xfe11abd98bcd6d356820caceae9301cdcfcb0c9700916cf117f3de7f861420fd
 ```
 
+* **Expect:** `selected: True` on connect, followed by advancing `sequenceNumber` values (typically several per second).
+* **If missing:** HTTP 400 means `permessage-deflate` was not negotiated; HTTP 401/403 means key, feed entitlement, region, or connection limit; `selected: False` means a proxy stripped `Sec-WebSocket-Protocol`. If `{"type":"lag",...}` prints, your consumer fell behind and messages were skipped — see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** `selected: True` succeeded and `sequenceNumber` is advancing without `lag` notices.
+
 Each raw text frame is one JSON object in the official sequencer format:
 
 ```json

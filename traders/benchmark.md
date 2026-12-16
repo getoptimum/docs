@@ -40,7 +40,7 @@ hlfeed bench -feed tob,tob-xyz,rh -metro nrt -key-file ~/.config/optimum-feed.ke
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-feed` | `tob` | Comma-separated feeds to race in turn: `tob`, `tob-xyz`, `mbo`, `mbo-xyz`, `rh` |
-| `-metro` | *(required)* | Endpoint metro: `nrt`, `iad`, or `cmh` (`rh` uses `nrt`) |
+| `-metro` | *(required)* | Endpoint metro: `nrt`, `iad`, `cmh`, or `lhr` |
 | `-key-file` | `~/.config/hlfeed.key` | Path to your `ofk_` key file; pass `~/.config/optimum-feed.key` to reuse the file from [Authentication](/traders/authentication#store-the-key-on-your-host) |
 | `-symbol` | `BTC` / `xyz:TSLA` | Symbol to match for Hyperliquid feeds (`xyz:` prefix for `-xyz` feeds) |
 | `-samples` | `200` | Matched events per feed before stopping (`0` runs for `-duration`) |
