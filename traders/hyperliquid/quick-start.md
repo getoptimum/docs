@@ -1,11 +1,11 @@
 ---
 title: Hyperliquid quick start
-description: Install the hlfeed CLI, connect with your feed key, and stream native and HIP-3 Hyperliquid feeds as JSON lines.
+description: Install the hlfeed CLI, connect with your feed key, and stream native, HIP-3, and HIP-4 Hyperliquid feeds as JSON lines.
 ---
 
 # Hyperliquid quick start
 
-The `hlfeed` command-line tool connects to `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, or `/hl-tob-xyz` (or several at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
+The `hlfeed` command-line tool connects to any of the six [Hyperliquid feeds](/traders/hyperliquid/) (or several at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
 
 <svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="hlfeed reads your mode-600 key file, opens a compressed WebSocket to the selected metro, and writes JSON lines for events or rebuilt order books to stdout" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
@@ -76,7 +76,7 @@ On `stdout`, `block` lines arrive immediately; once definitions land, order even
 In `-mode events` (the default), MBO feeds print `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`; TOB feeds print `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed to `stdout` (missing heartbeat lines do not mean a stalled connection — `hlfeed` tracks liveness internally and logs reconnects to `stderr`). `-symbols` filters per-instrument events, while `block` and channel-wide `status` lines are always printed.
 
 * **Expect:** `msg=connected` on `stderr`, immediate `block` lines on `stdout`, then `instrument` followed by `add`/`cancel`/`execute`/`trade`.
-* **If missing:** A local key-file error exits before dialing; HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is a listed perpetual — see [Troubleshoot](/traders/help/troubleshoot).
+* **If missing:** A local key-file error exits before dialing; HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is listed on that feed — see [Troubleshoot](/traders/help/troubleshoot).
 * **Usable when:** You have received the `instrument` definition and live `add`/`cancel`/`execute`/`trade` lines for your symbol (for reconstructed depth, use `-mode book` below).
 
 ## 4. Stream rebuilt order books
@@ -98,7 +98,7 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 * **If missing:** Without `-replay`, wait for both the snapshot cycle (~15 s) and the definition cycle (~30 s). If `"status":"resync"` or `"status":"channel_reset"` appears, frames were lost or the publisher restarted; hold reads until the next `"status":"ready"` — see [Troubleshoot](/traders/help/troubleshoot).
 * **Usable when:** `"status":"ready"` has been emitted for the instrument and has not been superseded by `"resync"` or `"channel_reset"`.
 
-## 5. Stream top of book, and HIP-3 markets
+## 5. Stream top of book, HIP-3, and HIP-4 markets
 
 Top of book is `-feed tob` (`/hl-tob`):
 
@@ -112,7 +112,15 @@ HIP-3 (trade.xyz) is a separate feed. Pass `mbo-xyz` or `tob-xyz`, and name symb
 hlfeed -feed tob,tob-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC,ETH,xyz:TSLA
 ```
 
-Full book is `mbo` and `mbo-xyz`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
+HIP-4 outcome markets are `mbo-hip4` and `tob-hip4`, from `hlfeed` v0.3.0. Leave out `-symbols` to see every listed outcome:
+
+```bash
+hlfeed -feed tob-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
+```
+
+HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#653240,#653241'`. Without the quotes, the shell can treat the rest of the line as a comment.
+
+Full book is `mbo`, `mbo-xyz`, and `mbo-hip4`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
 
 Example output from `tob` once the instrument definition arrives:
 
@@ -122,20 +130,20 @@ Example output from `tob` once the instrument definition arrives:
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":660144337127107,"price":"61829.0","qty":"0.02588","aggressor":"sell","ts":1795766640974000000}
 ```
 
-* **Expect:** `instrument` followed by `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade` lines. For HIP-3 (`tob-xyz` / `mbo-xyz`), expect `"channel":2` and `xyz:`-prefixed symbols.
-* **If missing:** Verify your key has the `tob` or `tob-xyz` feed active (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols — see [Troubleshoot](/traders/help/troubleshoot).
+* **Expect:** `instrument` followed by `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade` lines. For HIP-3 (`tob-xyz` / `mbo-xyz`), expect `"channel":2` and `xyz:`-prefixed symbols. For HIP-4 (`tob-hip4` / `mbo-hip4`), expect `"channel":3` and `#N` symbols.
+* **If missing:** Verify your key has the `tob`, `tob-xyz`, or `tob-hip4` feed active (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols and quoted `#N` for HIP-4 symbols — see [Troubleshoot](/traders/help/troubleshoot).
 * **Usable when:** Your symbol's `instrument` and first `quote` have arrived (`bid` or `ask` may be `null` when that side is empty).
 
 ## Flags reference
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-feed` | `mbo` | Comma-separated feeds: `mbo`, `mbo-xyz` (full book), `tob`, `tob-xyz` (top of book). `xyz` is trade.xyz HIP-3 |
+| `-feed` | `mbo` | Comma-separated feeds: `mbo`, `mbo-xyz`, `mbo-hip4` (full book), `tob`, `tob-xyz`, `tob-hip4` (top of book). `xyz` is trade.xyz HIP-3, and `hip4` is HIP-4 outcome markets |
 | `-metro` | *(required)* | Regional metro: `nrt`, `iad`, `cmh`, or `lhr` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
 | `-depth` | `10` | Price levels per side in `-mode book` |
-| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH` or `xyz:TSLA` |
+| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH`, `xyz:TSLA`, or `'#653240'` (quoted) |
 
 When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, duplicate-frame, and reconnect counts.
 

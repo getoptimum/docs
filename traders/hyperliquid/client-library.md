@@ -185,7 +185,7 @@ Any WebSocket client can connect to `wss://turbo-<metro>.getoptimum.io/<feed>` a
 
 Everything below is specified in full in [Wire format](/traders/hyperliquid/wire-format). Work through this checklist when writing a direct client:
 
-1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), `iad` (Washington, D.C.), and `lhr` (London). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3). Each feed is its own connection; one key can hold several.
+1. **Endpoint:** `wss://turbo-<metro>.getoptimum.io/<feed>`. Metros: `nrt` (Tokyo), `cmh` (Ohio), `iad` (Washington, D.C.), and `lhr` (London). Feeds: `hl-mbo` and `hl-tob` (native perps), `hl-mbo-xyz` and `hl-tob-xyz` (trade.xyz HIP-3), `hl-mbo-hip4` and `hl-tob-hip4` (HIP-4 outcome markets). Each feed is its own connection; one key can hold several.
 2. **Key:** Offered as the subprotocol `bearer.<key>`. A wrong key, one not enabled for the feed, a metro the plan does not cover, or a live connection limit already full returns HTTP 401 or HTTP 403, with no reason given. Either code is the same refusal. The limit is per feed, across every region.
 3. **Compression:** Offer `permessage-deflate` with no context takeover (`server_no_context_takeover`, 15-bit window). A client that does not offer it gets HTTP 400.
 4. **Messages:** Binary, up to about 60 KB (allow at least 1 MiB). Each is a container of frames: `u8 port`, `u16 length`, `frame`, little-endian, with lengths `24` to `1232`. If any length or port is invalid, discard the whole message. A text message is a JSON notice (`{"type":"lag",…}`) that the server skipped a client that fell behind.
@@ -246,9 +246,9 @@ with connect(url, subprotocols=["bearer." + key], max_size=1 << 20) as ws:
 
 ### Printing quotes and trades
 
-The script above only checks the handshake. This one decodes top-of-book `Quote` and `Trade` messages on `/hl-tob` (the same layouts are on `/hl-tob-xyz`) and prints the symbol once its `InstrumentDefinition` has arrived. Prices and sizes are scaled with that definition's exponents.
+The script above only checks the handshake. This one decodes top-of-book `Quote` and `Trade` messages on `/hl-tob` (the same layouts are on `/hl-tob-xyz` and `/hl-tob-hip4`) and prints the symbol once its `InstrumentDefinition` has arrived. Prices and sizes are scaled with that definition's exponents.
 
-It is a display of one connection, not a trading loop. It does not reorder frames, reconnect, or rebuild an order book. Those rules are in [Behavior and order-book rebuild rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules). Because this example reads a single feed (`/hl-tob`), its `instruments` map is keyed by `instrument_id`; a consumer combining native (channel `1`) and trade.xyz (channel `2`) must key by `(channel, instrument_id)`. The whole container is checked before any line is printed. A message type this script does not handle is skipped by its length. A `Quote` or `Trade` shorter than its layout is skipped, so a truncated field is never printed as a price.
+It is a display of one connection, not a trading loop. It does not reorder frames, reconnect, or rebuild an order book. Those rules are in [Behavior and order-book rebuild rules](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules). Because this example reads a single feed (`/hl-tob`), its `instruments` map is keyed by `instrument_id`; a consumer combining native (channel `1`), trade.xyz (channel `2`), or HIP-4 (channel `3`) must key by `(channel, instrument_id)`. The whole container is checked before any line is printed. A message type this script does not handle is skipped by its length. A `Quote` or `Trade` shorter than its layout is skipped, so a truncated field is never printed as a price.
 
 Update Flags bit 2 means the bid is gone and bit 3 means the ask is gone. The zero price and quantity on a gone side are not a quote. This script prints `gone`. `hlfeed` JSON uses `null` for that object. See [Wire format](/traders/hyperliquid/wire-format) for every offset.
 
