@@ -25,7 +25,7 @@ Each region has one load-balanced endpoint on TCP port 443. Connect to the hostn
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Feed path</text>
   <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">One URL per feed</text>
-  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500" fill="currentColor" fill-opacity="0.72">/hl-mbo · /hl-tob · /hl-*-xyz · /rh</text>
+  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500" fill="currentColor" fill-opacity="0.72">/hl-mbo* · /hl-tob* · /rh</text>
   <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">deflate + bearer.ofk_</text>
   <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Delivery</text>
@@ -51,8 +51,10 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 | --- | --- | --- | --- |
 | Hyperliquid Native Perps (Market by Order) | `/hl-mbo` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-mbo` |
 | Hyperliquid HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-mbo-xyz` |
+| Hyperliquid HIP-4 Outcome Markets (Market by Order) | `/hl-mbo-hip4` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-mbo-hip4` |
 | Hyperliquid Native Perps (Top of Book & Trades) | `/hl-tob` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob` |
 | Hyperliquid HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob-xyz` |
+| Hyperliquid HIP-4 Outcome Markets (Top of Book & Trades) | `/hl-tob-hip4` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob-hip4` |
 | Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/rh` |
 
 A Robinhood Chain connection uses the infrastructure in that region:
@@ -92,7 +94,7 @@ Frames after the gap still have to pass the [order-book recovery rules](/traders
 | **HTTP 101** | Upgrade accepted | Read frames; confirm `Sec-WebSocket-Protocol` echoes `bearer.<key>` |
 | **HTTP 400** | Compression not offered or incompatible | Enable `permessage-deflate` with `server_no_context_takeover` (15-bit window) |
 | **HTTP 401** or **403** | Authentication or authorization refused | The key was not accepted. Verify the key, that the feed and metro region are active on your account, and that this feed is under its live connection limit. Either code is the same refusal |
-| **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, `/hl-tob-xyz`, or `/rh` |
+| **HTTP 404** | Unknown feed path | Use `/hl-mbo`, `/hl-mbo-xyz`, `/hl-mbo-hip4`, `/hl-tob`, `/hl-tob-xyz`, `/hl-tob-hip4`, or `/rh` |
 | **HTTP 426** | Not a WebSocket upgrade | Connect with a WebSocket client over `wss://` |
 | **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry this URL with backoff. Another region is a separate URL you open yourself |
 | **WS 1001** | Server is draining or being replaced | Reconnect |

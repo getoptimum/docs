@@ -5,7 +5,7 @@ description: Binary container, 24-byte frame header, message layouts, timing, sc
 
 # Hyperliquid wire format
 
-This reference documents the binary wire format served on `/hl-mbo` and `/hl-mbo-xyz` (v3.4.0) and on `/hl-tob` and `/hl-tob-xyz` (v3.3.0), the rules for rebuilding consistent order books, and the JSON lines emitted by `hlfeed`. The HIP-3 paths use the same layouts. Native frames are channel `1`, source id `1`. HIP-3 frames are channel `2`, source id `7`, and symbols use the `xyz:` prefix.
+This reference documents the binary wire format served on `/hl-mbo`, `/hl-mbo-xyz`, and `/hl-mbo-hip4` (v3.4.0) and on `/hl-tob`, `/hl-tob-xyz`, and `/hl-tob-hip4` (v3.3.0), the rules for rebuilding consistent order books, and the JSON lines emitted by `hlfeed`. The HIP-3 and HIP-4 paths use the same layouts. Native frames are channel `1`, source id `1`. HIP-3 frames are channel `2`, source id `7`, and symbols use the `xyz:` prefix. HIP-4 frames are channel `3`, source id `1`, and symbols are `#N`.
 
 All binary integers are little-endian. Signed fields are two's complement. Every message has a fixed layout.
 
@@ -38,7 +38,7 @@ All binary integers are little-endian. Signed fields are two's complement. Every
 
 ## 1. WebSocket container
 
-On `/hl-mbo`, `/hl-mbo-xyz`, `/hl-tob`, and `/hl-tob-xyz`, every data message is a compressed binary WebSocket message (up to about 60 KB; configure your client for at least 1 MiB). A text message is a JSON lag notice (`{"type":"lag",…}`) indicating the server skipped a slow client ahead and missed frames are lost.
+On every Hyperliquid path, each data message is a compressed binary WebSocket message (up to about 60 KB; configure your client for at least 1 MiB). A text message is a JSON lag notice (`{"type":"lag",…}`) indicating the server skipped a slow client ahead and missed frames are lost.
 
 Each binary message contains one or more frames packed back to back:
 
@@ -63,7 +63,7 @@ Validate the entire container before processing any frame. If a port is greater 
 | --- | --- | --- | --- | --- |
 | 0 | 2 | `u16` | Magic | `0x4444` MBO (`44 44`), `0x445A` TOB (`5A 44`) |
 | 2 | 1 | `u8` | Schema Version | `3` |
-| 3 | 1 | `u8` | Channel ID | `1` native Hyperliquid perps, `2` trade.xyz HIP-3 (`xyz:*`) |
+| 3 | 1 | `u8` | Channel ID | `1` native Hyperliquid perps, `2` trade.xyz HIP-3 (`xyz:*`), `3` HIP-4 outcome markets (`#N`) |
 | 4 | 8 | `u64` | Sequence Number | Per `(channel, port)`, starts at 0 |
 | 12 | 8 | `u64` | Send Timestamp | Nanoseconds since Unix epoch (publisher clock in Tokyo) |
 | 20 | 1 | `u8` | Message Count | `1` to `255` |
@@ -111,8 +111,8 @@ Text fields (`char[N]`) are UTF-8 padded with NUL bytes; text ends at the first 
 
 Prices and quantities are scaled integers: real price = `Price × 10^(Price Exponent)` and real quantity = `Quantity × 10^(Qty Exponent)`. For example, BTC has `Price Exponent = -1` and `Qty Exponent = -5`, so raw price `618250` is `61825.0` and raw quantity `82` is `0.00082`.
 
-* `Qty Exponent` is `-szDecimals`.
-* `Price Exponent` is `-(6 - szDecimals)` (Hyperliquid's maximum perpetual price precision).
+* On perpetuals, `Qty Exponent` is `-szDecimals`, and `Price Exponent` is `-(6 - szDecimals)` (Hyperliquid's maximum perpetual price precision).
+* On HIP-4 outcome markets, `Qty Exponent` is `0` (whole shares) and `Price Exponent` is `-8`. Raw price `62000000` is `0.62`.
 * `Tick Size` and `Lot Size` are `1` in those units. Hyperliquid's significant-figure price rule is not encoded.
 
 ### Message layouts
@@ -131,21 +131,21 @@ All offsets below include the 4-byte message header.
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
-| 4 | 4 | `u32` | Instrument ID | Asset index within its DEX (`meta` universe); unique per channel |
-| 8 | 2 | `u16` | Source ID | `1` native, `7` `xyz:` |
-| 10 | 64 | `char[64]` | Symbol | Coin name, e.g., `BTC`, `xyz:TSLA` |
-| 74 | 8 | `char[8]` | Leg 1 | Base coin, without the `xyz:` prefix |
-| 82 | 8 | `char[8]` | Leg 2 | Quote (`USDC`) |
-| 90 | 1 | `u8` | Asset Class | `5` (Perpetual Future) |
+| 4 | 4 | `u32` | Instrument ID | Asset index within its DEX (`meta` universe); unique per channel. HIP-4: `10 × outcome + side`, the `N` of `#N` |
+| 8 | 2 | `u16` | Source ID | `1` native and HIP-4, `7` `xyz:` |
+| 10 | 64 | `char[64]` | Symbol | Coin name, e.g., `BTC`, `xyz:TSLA`, `#653240` |
+| 74 | 8 | `char[8]` | Leg 1 | Base coin, without the `xyz:` prefix. HIP-4: same as Symbol |
+| 82 | 8 | `char[8]` | Leg 2 | Quote (`USDC`). HIP-4: the outcome's quote token |
+| 90 | 1 | `u8` | Asset Class | `5` (Perpetual Future). HIP-4: `1` (Crypto Spot) |
 | 91 | 1 | `i8` | Price Exponent | |
 | 92 | 1 | `i8` | Qty Exponent | |
 | 93 | 1 | `u8` | Market Model | `1` (CLOB) |
 | 94 | 8 | `i64` | Tick Size | `1` (in price units) |
 | 102 | 8 | `u64` | Lot Size | `1` (in quantity units) |
 | 110 | 8 | `u64` | Contract Value | `0` |
-| 118 | 8 | `u64` | Expiry | `0` |
+| 118 | 8 | `u64` | Expiry | `0`. HIP-4: expiry (ns) when the market states one, otherwise `0` |
 | 126 | 1 | `u8` | Settle Type | `1` (Cash) |
-| 127 | 1 | `u8` | Price Bound | `2` (non-negative) |
+| 127 | 1 | `u8` | Price Bound | `2` (non-negative). HIP-4: `1` (between 0 and 1) |
 | 128 | 2 | `u16` | Manifest Seq | Current manifest sequence |
 
 **`Quote` (`0x03`, 60 bytes, TOB):**
@@ -279,11 +279,11 @@ All offsets below include the 4-byte message header.
 * **Sequence numbers, stream identity, and reordering:**
     * **Within one feed:** Frame `Sequence Number` counts frames per `(channel, port)` starting from `0`. Drop duplicates (`<=` last seen). Because regional servers arbitrate across multiple nodes, a frame can briefly overtake the previous one; hold it for a few milliseconds (2 ms in `hlfeed` and `tn-edge-recv`) before treating missing sequence numbers as a gap.
     * **Combining MBO and TOB feeds:** Include the frame `Magic` (`0x4444` MBO vs `0x445A` TOB) in your deduplication and ordering key: `(magic, channel, port)`. Equal frame sequence numbers on MBO and TOB are independent streams, not duplicates (this is what `client.SubscribeAll` keys on).
-    * **Instrument state across channels:** Key instrument definitions and books by `(channel, instrument_id)`, never by `instrument_id` alone. Native perps (channel `1`) and trade.xyz (channel `2`) have independent instrument IDs, so the same numeric `instrument_id` on two channels refers to different markets.
+    * **Instrument state across channels:** Key instrument definitions and books by `(channel, instrument_id)`, never by `instrument_id` alone. Native perps (channel `1`), trade.xyz (channel `2`), and HIP-4 (channel `3`) have independent instrument IDs, so the same numeric `instrument_id` on two channels refers to different markets.
     * **Per-instrument sequence vs frame sequence:** `Per-Instrument Seq` (printed as `seq` in `hlfeed` JSON `add`, `cancel`, and `execute` events) is per `(channel, instrument_id)` and tracks order-book deltas. It is separate from the frame header's `Sequence Number`.
 * **Session resets and prior-session stragglers:** `Reset Count` changes whenever the publisher restarts. On a new session, discard that channel's books, per-port frame sequence numbers, and open snapshots, and rebuild from the snapshot port (instrument definitions stay valid). A frame with a different `Reset Count` whose `Send Timestamp` is at most one second before the first frame of the current session is a straggler from the replaced session: drop it (`wire.Straggler` in the Go client counts these in `Stats.Late`). It is neither a new session nor a gap.
 * **In-place size changes:** Emitted as `OrderCancel` (reason `0`) followed by `OrderAdd` with the same `Order ID` and new quantity.
-* **Trades and executions (MBO):** A `Trade` arrives immediately before the first `OrderExecute` with the same `Trade ID`.
+* **Trades and executions (MBO):** A `Trade` arrives immediately before the first `OrderExecute` with the same `Trade ID`. On `/hl-mbo-hip4`, a `Trade` can also arrive with no `OrderExecute`. When an order on one side of an outcome fills against an order on the other side, each side gets its own `Trade` with its own `Trade ID`, and only the resting order's side gets an `OrderExecute`.
 * **Unrepresentable prices:** If a best price temporarily cannot be expressed at the instrument's current exponents (for example, right after Hyperliquid changes a coin's size decimals), TOB marks that side as gone until the next `InstrumentDefinition` updates the exponents.
 * **Rebuilding MBO books:** Keep one book per `(channel, instrument)`. Channels do not share books or sequence numbers. An instrument is usable only while it is ready. Read its aggregated levels at `BatchBoundary`, and only then.
 
@@ -305,12 +305,12 @@ All offsets below include the 4-byte message header.
 
 `hlfeed` writes one JSON object per line to `stdout`; connection status, reconnects, and warnings go to `stderr`. Prices and quantities are exact decimal strings (parse as decimals, not floats). `order_id` and `trade_id` are unsigned 64-bit integers and can exceed `2^53` (use a 64-bit / `BigInt`-aware JSON parser).
 
-* **`-mode events` (default):** MBO feeds (`mbo`, `mbo-xyz`) emit `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`. TOB feeds (`tob`, `tob-xyz`) emit `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed as events, so the absence of heartbeat lines on `stdout` does not indicate a stalled connection.
+* **`-mode events` (default):** MBO feeds (`mbo`, `mbo-xyz`, `mbo-hip4`) emit `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`. TOB feeds (`tob`, `tob-xyz`, `tob-hip4`) emit `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed as events, so the absence of heartbeat lines on `stdout` does not indicate a stalled connection.
 * **`-mode book` (MBO feeds only):** Rebuilds books from snapshots and deltas and emits `status` (`"ready"`, `"resync"`, `"channel_reset"`) and `book` lines (top `-depth` levels per side after each changing block).
 * **`-symbols` filter:** Filters per-instrument events to the listed symbols; `block` and channel-wide `status` lines are always printed.
 * **`seq` field:** On `add`, `cancel`, and `execute`, `seq` is the instrument's `Per-Instrument Seq` within `(channel, instrument_id)`, not the frame header's `Sequence Number`.
 
-Live examples from `/hl-mbo` and `/hl-tob` (HIP-3 frames use channel `2` and symbols such as `xyz:TSLA`):
+Live examples from `/hl-mbo` and `/hl-tob` (HIP-3 frames use channel `2` and symbols such as `xyz:TSLA`; HIP-4 frames use channel `3` and symbols such as `#653240`):
 
 ```json
 {"type":"instrument","channel":1,"symbol":"BTC","instrument_id":0,"leg1":"BTC","leg2":"USDC","price_exponent":-1,"qty_exponent":-5,"tick_size":"0.1","lot_size":"0.00001"}
