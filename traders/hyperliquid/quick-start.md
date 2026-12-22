@@ -118,7 +118,7 @@ HIP-4 outcome markets are `mbo-hip4` and `tob-hip4`, from `hlfeed` v0.3.0. Leave
 hlfeed -feed tob-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
 ```
 
-HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#N'`. Outcome markets come and go, so replace `#N` with a current symbol from the `instrument` lines. Without the quotes, the shell can treat the rest of the line as a comment.
+HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#N'`. Outcome markets come and go, so replace `#N` with a current symbol from the `instrument` lines that the command above prints. Without the quotes, the shell can treat the rest of the line as a comment.
 
 Full book is `mbo`, `mbo-xyz`, and `mbo-hip4`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
 
