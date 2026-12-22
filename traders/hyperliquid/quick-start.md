@@ -130,9 +130,9 @@ Example output from `tob` once the instrument definition arrives:
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":660144337127107,"price":"61829.0","qty":"0.02588","aggressor":"sell","ts":1795766640974000000}
 ```
 
-* **Expect:** `instrument` followed by `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade` lines. For HIP-3 (`tob-xyz` / `mbo-xyz`), expect `"channel":2` and `xyz:`-prefixed symbols. For HIP-4 (`tob-hip4` / `mbo-hip4`), expect `"channel":3` and `#N` symbols.
-* **If missing:** Verify your key has the `tob`, `tob-xyz`, or `tob-hip4` feed active (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols and quoted `#N` for HIP-4 symbols — see [Troubleshoot](/traders/help/troubleshoot).
-* **Usable when:** Your symbol's `instrument` and first `quote` have arrived (`bid` or `ask` may be `null` when that side is empty).
+* **Expect:** `instrument` first. Top-of-book feeds (`tob`, `tob-xyz`, `tob-hip4`) then print `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade`. Market-by-order feeds (`mbo`, `mbo-xyz`, `mbo-hip4`) print the order events from step 3 instead of `quote`. HIP-3 lines have `"channel":2` and `xyz:` symbols, and HIP-4 lines have `"channel":3` and `#N` symbols.
+* **If missing:** Verify that the feed you passed to `-feed` is active on your key (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols and quoted `#N` for HIP-4 symbols — see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** Your symbol's `instrument` has arrived, plus its first `quote` on a top-of-book feed (`bid` or `ask` may be `null` when that side is empty) or live order events on a market-by-order feed.
 
 ## Flags reference
 
