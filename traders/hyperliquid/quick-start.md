@@ -118,7 +118,7 @@ HIP-4 outcome markets are `mbo-hip4` and `tob-hip4`, from `hlfeed` v0.3.0. Leave
 hlfeed -feed tob-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
 ```
 
-HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#653240,#653241'`. Without the quotes, the shell can treat the rest of the line as a comment.
+HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#N'`. Outcome markets come and go, so replace `#N` with a current symbol from the `instrument` lines. Without the quotes, the shell can treat the rest of the line as a comment.
 
 Full book is `mbo`, `mbo-xyz`, and `mbo-hip4`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
 
@@ -143,7 +143,7 @@ Example output from `tob` once the instrument definition arrives:
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
 | `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
 | `-depth` | `10` | Price levels per side in `-mode book` |
-| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH`, `xyz:TSLA`, or `'#653240'` (quoted) |
+| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH`, `xyz:TSLA`, or a quoted HIP-4 symbol (`'#N'`) |
 
 When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, duplicate-frame, and reconnect counts.
 
