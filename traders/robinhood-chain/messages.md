@@ -1,6 +1,6 @@
 ---
 title: Robinhood Chain messages
-description: Compressed JSON text frames, official sequencer payload fields, lag notices, and reconnect behavior on /rh.
+description: Compressed JSON text frames, official sequencer payload fields, lag notices, and continuity across reconnects on /rh.
 ---
 
 # Robinhood Chain messages
@@ -21,7 +21,7 @@ A `/rh` WebSocket delivers two kinds of JSON text frames: a compressed sequencer
   <text x="188" y="130" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">This connection</text>
   <text x="188" y="164" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Read JSON frames</text>
   <text x="188" y="196" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">turbo-&lt;metro&gt;.getoptimum.io/rh</text>
-  <text x="188" y="218" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">each sequenceNumber once</text>
+  <text x="188" y="218" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">one entry per frame</text>
   <rect x="548" y="24" width="528" height="140" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
   <text x="812" y="64" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">Sequencer payload</text>
   <text x="812" y="98" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">version: 1, messages[]</text>
@@ -67,7 +67,7 @@ Live example from `/rh`:
 ```
 
 * `version` is `1`.
-* `messages` holds one sequencer entry per frame, so each `sequenceNumber` arrives once.
+* `messages` normally holds one sequencer entry per frame. That describes the payload shape. Continuity of `sequenceNumber` is covered in [Continuity, reconnects, and gaps](#continuity).
 * `sequenceNumber`, `blockNumber`, `timestamp`, `kind`, `baseFeeL1`, and `delayedMessagesRead` are integers.
 * `sender`, `l2Msg`, `blockHash`, and `signatureV2` are strings. Treat `l2Msg` as an opaque base64-encoded string.
 * `requestId` and `blockMetadata` can be `null`; allow `null` when decoding.
@@ -81,17 +81,31 @@ If your client falls too far behind the server's broadcast buffer, the endpoint 
 {"type":"lag","feed_id":0,"from_seq":10420,"to_seq":10485,"missed":65}
 ```
 
-Check `msg.get("type") == "lag"` before reading `messages`. The `from_seq`, `to_seq`, and `missed` counters track the regional endpoint's own broadcast sequence numbers, not Robinhood Chain `sequenceNumber` values.
+Check `msg.get("type") == "lag"` before reading `messages`. A sequencer frame has `version` and `messages`. A lag frame has `"type": "lag"` and no `messages` array.
+
+The `from_seq`, `to_seq`, and `missed` counters count messages on this relay process's own broadcast ring. They start at 1 on that process. They are not Robinhood Chain `sequenceNumber` values, and they are not shared with the other relays behind the same hostname. `missed` is how many ring messages this connection skipped. Subtracting the counters does not give the chain `sequenceNumber` values that were lost. Compare the last `sequenceNumber` you handled before the notice with the next one after it.
+
+There is no replay parameter and no historical endpoint on `/rh`. After the notice, the connection continues at the newest message.
+
+## Continuity, reconnects, and gaps {#continuity}
+
+Keep the highest `sequenceNumber` you have finished handling, including across reconnects.
+
+* **On one connection:** The relay forwards the first copy of each payload it receives from the region's upstreams. It does not sort frames by `sequenceNumber`. While the connection stays caught up, compare each new `sequenceNumber` with the last one you handled. A jump of more than one is a gap you observed.
+* **After a lag notice:** This connection was skipped to the live head. Treat that as a gap. The notice does not list the missing `sequenceNumber` values.
+* **After a reconnect:** A new connection starts at the live head of whichever relay accepts it. Messages published while you were disconnected are not replayed. The first `sequenceNumber` can be ahead of your last one. It can also be one you already saw, because another relay has its own ring. If the number is less than or equal to the highest you have handled, skip it. If it is more than one ahead, you have a gap.
+* **What to do with a gap:** Keep reading the live stream. `/rh` continues at the live head. If you need chain state for blocks you missed, read that from a [Robinhood Chain JSON-RPC endpoint](https://docs.robinhood.com/chain/connecting/) or your own Nitro node. Those APIs serve chain state. `sequenceNumber` is a feed field, and `blockNumber` is a separate header field. The live example above has `sequenceNumber` 124102841 and `blockNumber` 26505223.
+* **When to escalate:** A gap after a lag notice or a reconnect you made is the feed skipping ahead. A gap on a connection that stayed open, with no lag notice, needs a ticket. Contact your Optimum representative with the items in [Support](/traders/help/troubleshoot#support), plus the last `sequenceNumber` you handled and the next one you received. Leave the `ofk_` key out of the ticket.
 
 ## Connection behavior
 
 * **Compression required:** Clients must offer `permessage-deflate` and accept `server_no_context_takeover` with a 15-bit server window. Clients that do not are refused with **HTTP 400**.
 * **Client writes ignored:** `/rh` is read-only; frames you write on the socket are ignored.
 * **Reconnect codes:** A close with code **1001** means the server is draining or being replaced — reconnect automatically. A close with code **1008** means your key was rotated, revoked, or expired — check **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/).
-* **Retries:** If the endpoint returns **HTTP 503** or drops, retry with backoff; the load balancer behind the regional hostname routes new connections to a healthy server.
+* **Retries:** If the endpoint returns **HTTP 503** or drops, retry with backoff; the load balancer behind the regional hostname routes new connections to a healthy server. A new connection starts at that relay's live head. See [Continuity, reconnects, and gaps](#continuity).
 
 ## Next steps
 
-* [Quick start](/traders/robinhood-chain/quick-start) connects and prints `sequenceNumber`.
+* [Quick start](/traders/robinhood-chain/quick-start) connects, checks for a lag notice, and tracks `sequenceNumber`.
 * [Troubleshoot](/traders/help/troubleshoot#lag) covers a lag notice.
 * [Benchmark](/traders/benchmark) compares this feed with the public sequencer feed.

@@ -36,7 +36,7 @@ On 2026-12-29 an authorized Global key received `/rh`, `/hl-tob`, `/hl-mbo`, `/h
 
 ## Lag {#lag}
 
-A text frame `{"type":"lag",…}` means your client fell behind the endpoint's send buffer and messages were skipped. Speed up the consumer loop or decouple decoding from socket reads. On a Hyperliquid MBO feed, rebuild books from the next snapshot. On Robinhood Chain, see [Messages](/traders/robinhood-chain/messages#lag-notice).
+A text frame `{"type":"lag",…}` means your client fell behind the endpoint's send buffer and messages were skipped. Speed up the consumer loop or decouple decoding from socket reads. On a Hyperliquid MBO feed, rebuild books from the next snapshot. On Robinhood Chain, the notice uses that relay's own counters, not chain `sequenceNumber` values; see [Continuity, reconnects, and gaps](/traders/robinhood-chain/messages#continuity).
 
 ## Resync {#resync}
 
