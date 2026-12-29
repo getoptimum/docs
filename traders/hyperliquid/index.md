@@ -7,9 +7,9 @@ description: Hyperliquid Level 4 (L4) full order book and Level 1 (L1) top-of-bo
 
 Optimum for Traders delivers six Hyperliquid feeds, split by depth and by market. Best bid and offer (BBO) — Top of book (TOB): `/hl-tob`, `/hl-tob-xyz`, and `/hl-tob-hip4`. Full depth is market by order: `/hl-mbo`, `/hl-mbo-xyz`, and `/hl-mbo-hip4`. Native perps, trade.xyz HIP-3 (`xyz:*`), and HIP-4 outcome markets (`#N`) are separate plans. Each HIP-3 plan includes the HIP-4 feed of the same depth.
 
-<p class="traders-diagram-note">One feed key opens Hyperliquid paths for native perpetuals, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and at top of book. Each path is its own connection.</p>
+<p class="traders-diagram-note">One feed key opens <code>wss://turbo-&lt;metro&gt;.getoptimum.io</code>, one socket per feed path. Full order book is <code>/hl-mbo</code>, <code>/hl-mbo-xyz</code>, and <code>/hl-mbo-hip4</code>: every add, cancel, execute, and trade, plus a 15-second book snapshot. Top of book is <code>/hl-tob</code>, <code>/hl-tob-xyz</code>, and <code>/hl-tob-hip4</code>: best bid and offer after each block, plus trades. Native perpetuals, HIP-3, and HIP-4 each have both depths.</p>
 
-<svg class="traders-diagram" viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens Hyperliquid paths for native perps, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and top of book" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg class="traders-diagram" viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens Hyperliquid paths for native perps, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and top of book">
   <defs>
     <marker id="hl-paths-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>

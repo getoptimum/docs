@@ -32,7 +32,7 @@ Use this page to diagnose handshake refusals, closes, and missing data across al
 
 HTTP 401 and HTTP 403 are the same refusal. The response does not say which check failed. Open **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/), verify the feed is active, close any standby connection you are not using, and confirm your key matches Console. Never paste a key in a support ticket.
 
-A Global key can connect at `nrt`, `iad`, `cmh`, and `lhr`. Console **My feeds** currently lists Tokyo, Ohio, and Washington, D.C. The Store card for Robinhood Chain can still say **Tokyo**. Use the hostname on [Endpoints](/traders/endpoints).
+On 2026-12-29 an authorized Global key received `/rh`, `/hl-tob`, `/hl-mbo`, `/hl-tob-xyz`, and `/hl-mbo-xyz` at `nrt`, `iad`, `cmh`, and `lhr`. That check did not cover HIP-4. Console **My feeds** currently lists Tokyo, Ohio, and Washington, D.C. The Store card for Robinhood Chain can still say **Tokyo**. Use the hostname on [Endpoints](/traders/endpoints).
 
 ## Lag {#lag}
 
@@ -40,7 +40,7 @@ A text frame `{"type":"lag",…}` means your client fell behind the endpoint's s
 
 ## Resync {#resync}
 
-`status: "resync"` in `hlfeed -mode book` means frames were lost or the publisher reset an instrument. The book becomes `"ready"` again after the next snapshot, up to 15 seconds. Hold reads until that `"ready"` line. The rebuild rules are in [Wire format](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules).
+`status: "resync"` in `hlfeed -mode book` means frames were lost or the publisher reset an instrument. Snapshots arrive on a roughly 15-second cycle. Recovery can take longer if that snapshot fails validation or the following deltas do not replay consecutively. Hold reads until the `"ready"` line. The rebuild rules are in [Wire format](/traders/hyperliquid/wire-format#5-behavior-and-order-book-rebuild-rules).
 
 ## Support
 

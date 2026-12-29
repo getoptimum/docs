@@ -29,9 +29,9 @@ A HIP-3 plan includes the HIP-4 feed of the same depth. The included feed is sti
 * **Already have a key?** Open the [Hyperliquid quick start](/traders/hyperliquid/quick-start) or the [Robinhood Chain quick start](/traders/robinhood-chain/quick-start). A Robinhood reader can stay on the Robinhood Chain pages.
 * **Compare latency?** [Benchmark](/traders/benchmark) races Optimum against the public feed on your own host.
 
-<p class="traders-diagram-note">A feed key opens one WebSocket per feed at a regional endpoint. The endpoint forwards the first copy of each message. Connect once per feed.</p>
+<p class="traders-diagram-note">Copy the <code>ofk_</code> feed key from Console under Feeds → My feeds and keys. Open one compressed WebSocket per feed to <code>nrt</code>, <code>iad</code>, <code>cmh</code>, or <code>lhr</code> on port 443. <code>permessage-deflate</code> is required. The endpoint forwards the first copy of each Hyperliquid or Robinhood Chain message.</p>
 
-<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Subscribe in Console to get one feed key, open a compressed WebSocket to the nearest regional endpoint, and receive Hyperliquid or Robinhood Chain feeds" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Subscribe in Console to get one feed key, open a compressed WebSocket to the nearest regional endpoint, and receive Hyperliquid or Robinhood Chain feeds">
   <defs>
     <marker id="o4t-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>

@@ -7,9 +7,9 @@ description: Regional WebSocket endpoints, feed paths, required compression, fai
 
 Each region has one load-balanced endpoint on TCP port 443. Connect to the hostname, once. The load balancer chooses a server, and that server forwards the first copy of each message it has from the Optimum nodes in the region. Do not pin one address behind the hostname, and do not open a second connection to the same feed to look for a faster server: a second connection uses another slot of that feed's limit, in every region. Connect to the region closest to your host, and pick the path for the feed you want.
 
-<p class="traders-diagram-note">Choose the nearest regional hostname, connect to one Hyperliquid or Robinhood Chain path on port 443, and read the first copy of each message.</p>
+<p class="traders-diagram-note">Choose the nearest metro: <code>nrt</code>, <code>iad</code>, <code>cmh</code>, or <code>lhr</code>, all on TCP 443. Open one URL per feed, such as <code>/hl-mbo</code>, <code>/hl-tob</code>, or <code>/rh</code>, with deflate and <code>bearer.ofk_</code>. The endpoint forwards the first copy of each message, arbitrated across that region's nodes. Fail over to another metro only after this connection fails.</p>
 
-<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., Columbus Ohio, or London, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., Columbus Ohio, or London, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message">
   <defs>
     <marker id="ep-o4t-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>

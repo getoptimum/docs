@@ -191,6 +191,14 @@ html.dark .dark-mode-only {
   overflow-x: auto;
 }
 
+.traders-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 1100px;
+  margin: 1.5rem auto;
+}
+
 .traders-diagram-note {
   display: none;
 }

@@ -41,6 +41,8 @@ The mapping from Store plan to command:
 
 One key opens every feed active on the account. A feed that is not active is refused with HTTP 401 or 403.
 
+<span id="3-stream-market-by-order-events"></span>
+
 ### Market by order {#market-by-order}
 
 Native perpetuals, full book:
@@ -73,6 +75,8 @@ In `-mode events` (the default), MBO feeds print `instrument`, `add`, `cancel`, 
 * **If missing:** A local key-file error exits before dialing. HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is listed on that feed. See [Troubleshoot](/traders/help/troubleshoot).
 * **Usable when:** You have received the `instrument` definition and live order events for your symbol.
 
+<span id="4-stream-rebuilt-order-books"></span>
+
 #### Rebuilt books
 
 Use `-mode book` only on an MBO feed, after the events example works:
@@ -91,6 +95,8 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 * **Expect:** `{"type":"status",...,"status":"ready"}` followed by `book` lines on each changing block.
 * **If missing:** Without `-replay`, wait for both the snapshot cycle (~15 s) and the definition cycle (~30 s). If `"status":"resync"` or `"status":"channel_reset"` appears, hold reads until the next `"status":"ready"`. See [Resync](/traders/help/troubleshoot#resync).
 * **Usable when:** `"status":"ready"` has been emitted for the instrument and has not been superseded by `"resync"` or `"channel_reset"`.
+
+<span id="5-stream-top-of-book-hip-3-and-hip-4-markets"></span>
 
 ### Top of book {#top-of-book}
 

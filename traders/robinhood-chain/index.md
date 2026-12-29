@@ -7,9 +7,9 @@ description: Low-latency Robinhood Chain sequencer feed (/rh) delivered over Opt
 
 The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through a WebSocket endpoint in Tokyo, Washington, D.C., Columbus, Ohio, or London. Connect to the region closest to your host. The Store card can still say **Tokyo**; the hostnames are on [Endpoints](/traders/endpoints). Optimum reads the official feed in Salt Lake City and Dallas and carries every block to that region's infrastructure, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
 
-<p class="traders-diagram-note">Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to the regional `/rh` endpoint, and sends compressed JSON text frames to your WebSocket client.</p>
+<p class="traders-diagram-note">Optimum reads the official Robinhood Chain sequencer feed in Salt Lake City and Dallas, delivers the first copy to regional <code>/rh</code> at <code>nrt</code>, <code>iad</code>, <code>cmh</code>, or <code>lhr</code>, and sends one compressed JSON text frame per block. The handshake uses <code>bearer.ofk_</code> and deflate. An official decoder can read that JSON.</p>
 
-<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to the regional /rh endpoint, and sends compressed JSON text frames to your WebSocket client" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optimum reads the official Robinhood Chain sequencer feed, delivers the first copy to the regional /rh endpoint, and sends compressed JSON text frames to your WebSocket client">
   <defs>
     <marker id="rh-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
