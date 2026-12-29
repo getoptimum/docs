@@ -41,7 +41,7 @@ Every feed endpoint requires an `ofk_` feed key from [Console](https://console.g
 ## Get a feed key in Console
 
 1. Sign in to [Console](https://console.getoptimum.xyz/) (or create a self-serve account).
-2. Under **Feeds**, open **Store**. Pick the feeds and a live connection count (each plan includes 2, up to 10). Hyperliquid and Robinhood Chain are sold as **Global**, so the key connects at Tokyo, Columbus, Ohio, Washington, D.C., and London. The Store shows the price for the period you pick. A month is $400 for the sequencer feed, $450 for each native or HIP-3 top-of-book feed, $1,500 for each native or HIP-3 market-by-order feed, $30 for HIP-4 top of book, and $100 for HIP-4 market by order:
+2. Under **Feeds**, open **Store**. Pick the feeds and a live connection count (each plan includes 2, up to 10). Hyperliquid and Robinhood Chain are sold as **Global**, so the key connects at Tokyo, Columbus, Ohio, Washington, D.C., and London. The Store card for Robinhood Chain can still say **Tokyo**. Console **My feeds** lists Tokyo, Ohio, and Washington, D.C. Use the hostname in [Endpoints](/traders/endpoints). The Store shows the price for the period you pick. A month is $400 for the sequencer feed, $450 for each native or HIP-3 top-of-book feed, $1,500 for each native or HIP-3 market-by-order feed, $30 for HIP-4 top of book, and $100 for HIP-4 market by order:
     * **Robinhood Chain — Sequencer feed** (`/rh`)
     * **Hyperliquid — Native Perps (Top of Book & Trades)** (`/hl-tob`)
     * **Hyperliquid — HIP-3 Markets (Top of Book & Trades)** (`/hl-tob-xyz`, trade.xyz; includes `/hl-tob-hip4`)
@@ -121,3 +121,9 @@ A refused upgrade returns HTTP 401. The same refusal can also arrive as HTTP 403
 * key sent in `?token=` when query access is disabled
 
 After the connection is open, the key is not re-checked per message, but if it is rotated, revoked, or expires, the server closes the socket with WebSocket close code **1008**. See [Endpoints](/traders/endpoints) for all HTTP and WebSocket status codes.
+
+## Next steps
+
+* Hyperliquid: [quick start](/traders/hyperliquid/quick-start).
+* Robinhood Chain: [quick start](/traders/robinhood-chain/quick-start).
+* Hostnames and status codes: [Endpoints](/traders/endpoints).

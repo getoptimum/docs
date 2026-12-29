@@ -5,6 +5,8 @@ description: Binary container, 24-byte frame header, message layouts, timing, sc
 
 # Hyperliquid wire format
 
+Best bid and offer (BBO) — Top of book (TOB). On these feeds the binary top-of-book message is [`Quote`](#quote). `hlfeed` prints that state as a `quote` JSON line, which is a CLI output record.
+
 This reference documents the binary wire format served on `/hl-mbo`, `/hl-mbo-xyz`, and `/hl-mbo-hip4` (v3.4.0) and on `/hl-tob`, `/hl-tob-xyz`, and `/hl-tob-hip4` (v3.3.0), the rules for rebuilding consistent order books, and the JSON lines emitted by `hlfeed`. The HIP-3 and HIP-4 paths use the same layouts. Native frames are channel `1`, source id `1`. HIP-3 frames are channel `2`, source id `7`, and symbols use the `xyz:` prefix. HIP-4 frames are channel `3`, source id `1`, and symbols are `#N`.
 
 All binary integers are little-endian. Signed fields are two's complement. Every message has a fixed layout.
@@ -92,20 +94,20 @@ Text fields (`char[N]`) are UTF-8 padded with NUL bytes; text ends at the first 
 
 | Type | Message | Bytes | Port | MBO | TOB |
 | --- | --- | --- | --- | --- | --- |
-| `0x01` | `Heartbeat` | 16 | `mktdata` | yes | yes |
-| `0x02` | `InstrumentDefinition` | 130 | `refdata` | yes | yes |
-| `0x03` | `Quote` | 60 | `mktdata` | | yes |
-| `0x04` | `Trade` | 52 | `mktdata` | yes | yes |
-| `0x06` | `EndOfSession` | 12 | `mktdata` | yes | yes |
-| `0x07` | `ManifestSummary` | 24 | `refdata` | yes | yes |
-| `0x10` | `OrderAdd` | 52 | `mktdata` | yes | |
-| `0x11` | `OrderCancel` | 32 | `mktdata` | yes | |
-| `0x12` | `OrderExecute` | 56 | `mktdata` | yes | |
-| `0x13` | `BatchBoundary` | 16 | `mktdata` | yes | |
-| `0x14` | `InstrumentReset` | 28 | `mktdata` | yes | |
-| `0x20` | `SnapshotBegin` | 36 | `snapshot` | yes | |
-| `0x21` | `SnapshotOrder` | 44 | `snapshot` | yes | |
-| `0x22` | `SnapshotEnd` | 20 | `snapshot` | yes | |
+| `0x01` | [`Heartbeat`](#heartbeat) | 16 | `mktdata` | yes | yes |
+| `0x02` | [`InstrumentDefinition`](#instrumentdefinition) | 130 | `refdata` | yes | yes |
+| `0x03` | [`Quote`](#quote) | 60 | `mktdata` | | yes |
+| `0x04` | [`Trade`](#trade) | 52 | `mktdata` | yes | yes |
+| `0x06` | [`EndOfSession`](#endofsession) | 12 | `mktdata` | yes | yes |
+| `0x07` | [`ManifestSummary`](#manifestsummary) | 24 | `refdata` | yes | yes |
+| `0x10` | [`OrderAdd`](#orderadd) | 52 | `mktdata` | yes | |
+| `0x11` | [`OrderCancel`](#ordercancel) | 32 | `mktdata` | yes | |
+| `0x12` | [`OrderExecute`](#orderexecute) | 56 | `mktdata` | yes | |
+| `0x13` | [`BatchBoundary`](#batchboundary) | 16 | `mktdata` | yes | |
+| `0x14` | [`InstrumentReset`](#instrumentreset) | 28 | `mktdata` | yes | |
+| `0x20` | [`SnapshotBegin`](#snapshotbegin) | 36 | `snapshot` | yes | |
+| `0x21` | [`SnapshotOrder`](#snapshotorder) | 44 | `snapshot` | yes | |
+| `0x22` | [`SnapshotEnd`](#snapshotend) | 20 | `snapshot` | yes | |
 
 ### Prices, quantities, and exponents
 
@@ -119,7 +121,9 @@ Prices and quantities are scaled integers: real price = `Price × 10^(Price Expo
 
 All offsets below include the 4-byte message header.
 
-**`Heartbeat` (`0x01`, 16 bytes):**
+#### Heartbeat
+
+`Heartbeat` (`0x01`, 16 bytes):
 
 | Offset | Size | Type | Field |
 | --- | --- | --- | --- |
@@ -127,7 +131,9 @@ All offsets below include the 4-byte message header.
 | 5 | 3 | | reserved |
 | 8 | 8 | `u64` | Timestamp |
 
-**`InstrumentDefinition` (`0x02`, 130 bytes):**
+#### InstrumentDefinition
+
+`InstrumentDefinition` (`0x02`, 130 bytes):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -148,7 +154,9 @@ All offsets below include the 4-byte message header.
 | 127 | 1 | `u8` | Price Bound | `2` (non-negative). HIP-4: `1` (between 0 and 1) |
 | 128 | 2 | `u16` | Manifest Seq | Current manifest sequence |
 
-**`Quote` (`0x03`, 60 bytes, TOB):**
+#### Quote
+
+`Quote` (`0x03`, 60 bytes, TOB). This is the binary best bid and offer (BBO) message.
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -165,7 +173,9 @@ All offsets below include the 4-byte message header.
 | 54 | 2 | `u16` | Ask Source Count | Resting orders at best ask |
 | 56 | 4 | `u32` | Venue Update ID | Always `0`; order quotes by Source Timestamp |
 
-**`Trade` (`0x04`, 52 bytes):**
+#### Trade
+
+`Trade` (`0x04`, 52 bytes):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -179,9 +189,13 @@ All offsets below include the 4-byte message header.
 | 36 | 8 | `u64` | Trade ID | Hyperliquid `tid` |
 | 44 | 8 | `u64` | Cumulative Volume | `0` |
 
-**`EndOfSession` (`0x06`, 12 bytes):** `u64 Timestamp` at offset 4. No more data on this channel until `Reset Count` changes.
+#### EndOfSession
 
-**`ManifestSummary` (`0x07`, 24 bytes):**
+`EndOfSession` (`0x06`, 12 bytes): `u64 Timestamp` at offset 4. No more data on this channel until `Reset Count` changes.
+
+#### ManifestSummary
+
+`ManifestSummary` (`0x07`, 24 bytes):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -193,7 +207,9 @@ All offsets below include the 4-byte message header.
 | 12 | 4 | `u32` | Instrument Count | |
 | 16 | 8 | `u64` | Timestamp | |
 
-**`OrderAdd` (`0x10`, 52 bytes, MBO):**
+#### OrderAdd
+
+`OrderAdd` (`0x10`, 52 bytes, MBO):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -208,7 +224,9 @@ All offsets below include the 4-byte message header.
 | 40 | 8 | `u64` | Quantity | |
 | 48 | 4 | | reserved | |
 
-**`OrderCancel` (`0x11`, 32 bytes, MBO):**
+#### OrderCancel
+
+`OrderCancel` (`0x11`, 32 bytes, MBO):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -220,7 +238,9 @@ All offsets below include the 4-byte message header.
 | 16 | 8 | `u64` | Order ID | |
 | 24 | 8 | `u64` | Timestamp | |
 
-**`OrderExecute` (`0x12`, 56 bytes, MBO):**
+#### OrderExecute
+
+`OrderExecute` (`0x12`, 56 bytes, MBO). This is the binary fill against a resting order. `hlfeed` prints the decoded fill as an `execute` JSON line.
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -235,9 +255,13 @@ All offsets below include the 4-byte message header.
 | 40 | 8 | `i64` | Exec Price | |
 | 48 | 8 | `u64` | Exec Quantity | |
 
-**`BatchBoundary` (`0x13`, 16 bytes, MBO):** `u32 Batch ID` (low 32 bits of Hyperliquid block height) at offset 4; `u64 Batch Time` (ns) at offset 8. Books are consistent after each `BatchBoundary`.
+#### BatchBoundary
 
-**`InstrumentReset` (`0x14`, 28 bytes, MBO):**
+`BatchBoundary` (`0x13`, 16 bytes, MBO): `u32 Batch ID` (low 32 bits of Hyperliquid block height) at offset 4; `u64 Batch Time` (ns) at offset 8. Books are consistent after each `BatchBoundary`.
+
+#### InstrumentReset
+
+`InstrumentReset` (`0x14`, 28 bytes, MBO):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -247,7 +271,9 @@ All offsets below include the 4-byte message header.
 | 12 | 8 | `u64` | New Anchor Seq | `mktdata` Sequence Number; rebuild from snapshot at or after this |
 | 20 | 8 | `u64` | Timestamp | |
 
-**`SnapshotBegin` (`0x20`, 36 bytes, MBO snapshot port):**
+#### SnapshotBegin
+
+`SnapshotBegin` (`0x20`, 36 bytes, MBO snapshot port):
 
 | Offset | Size | Type | Field | Notes |
 | --- | --- | --- | --- | --- |
@@ -258,9 +284,13 @@ All offsets below include the 4-byte message header.
 | 24 | 4 | `u32` | Last Instrument Seq | Last `Per-Instrument Seq` included |
 | 28 | 8 | `u64` | Timestamp | |
 
-**`SnapshotOrder` (`0x21`, 44 bytes, MBO snapshot port):** `u32 Snapshot ID` (4), `u64 Order ID` (8), `u8 Side` (16), `u8 Order Flags` (17), reserved (18–19), `u64 Enter Timestamp` (20), `i64 Price` (28), `u64 Quantity` (36).
+#### SnapshotOrder
 
-**`SnapshotEnd` (`0x22`, 20 bytes, MBO snapshot port):** `u32 Instrument ID` (4), `u64 Anchor Seq` (8), `u32 Snapshot ID` (16).
+`SnapshotOrder` (`0x21`, 44 bytes, MBO snapshot port): `u32 Snapshot ID` (4), `u64 Order ID` (8), `u8 Side` (16), `u8 Order Flags` (17), reserved (18–19), `u64 Enter Timestamp` (20), `i64 Price` (28), `u64 Quantity` (36).
+
+#### SnapshotEnd
+
+`SnapshotEnd` (`0x22`, 20 bytes, MBO snapshot port): `u32 Instrument ID` (4), `u64 Anchor Seq` (8), `u32 Snapshot ID` (16).
 
 ## 4. Timing
 

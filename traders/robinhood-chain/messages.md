@@ -89,3 +89,9 @@ Check `msg.get("type") == "lag"` before reading `messages`. The `from_seq`, `to_
 * **Client writes ignored:** `/rh` is read-only; frames you write on the socket are ignored.
 * **Reconnect codes:** A close with code **1001** means the server is draining or being replaced — reconnect automatically. A close with code **1008** means your key was rotated, revoked, or expired — check **Feeds → My feeds and keys** in [Console](https://console.getoptimum.xyz/).
 * **Retries:** If the endpoint returns **HTTP 503** or drops, retry with backoff; the load balancer behind the regional hostname routes new connections to a healthy server.
+
+## Next steps
+
+* [Quick start](/traders/robinhood-chain/quick-start) connects and prints `sequenceNumber`.
+* [Troubleshoot](/traders/help/troubleshoot#lag) covers a lag notice.
+* [Benchmark](/traders/benchmark) compares this feed with the public sequencer feed.

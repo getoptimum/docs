@@ -1,13 +1,37 @@
 ---
 title: Optimum for Traders
-description: Low-latency Hyperliquid market data and the Robinhood Chain sequencer feed over authenticated WebSocket endpoints.
+description: Choose a Hyperliquid or Robinhood Chain feed, get a key, and open the matching quick start.
 ---
 
 # Optimum for Traders
 
-Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain sequencer feed through one load-balanced WebSocket endpoint in each region. You connect directly with a feed key from [Console](https://console.getoptimum.xyz/). You do not run a node.
+Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain sequencer feed over authenticated WebSocket endpoints. You connect with a feed key from [Console](https://console.getoptimum.xyz/). You do not run a node.
 
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Subscribe in Console to get one feed key, open a compressed WebSocket to the nearest regional endpoint, and receive Hyperliquid or Robinhood Chain feeds" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+## What do you need to receive?
+
+Pick the data first. Each choice opens the example for that feed. A feed works only when that plan is active on your key.
+
+* **Best bid and offer, plus trades.** Prerequisite: a top-of-book plan (`/hl-tob`, `/hl-tob-xyz`, or `/hl-tob-hip4`). [Open the top-of-book example](/traders/hyperliquid/quick-start#top-of-book).
+* **Individual orders and full depth.** Prerequisite: a market-by-order plan (`/hl-mbo`, `/hl-mbo-xyz`, or `/hl-mbo-hip4`). [Open the market-by-order example](/traders/hyperliquid/quick-start#market-by-order).
+* **Robinhood Chain sequencer messages.** Prerequisite: the Robinhood Chain plan (`/rh`). [Open the Robinhood Chain quick start](/traders/robinhood-chain/quick-start).
+
+Hyperliquid markets are separate plans:
+
+* Native perpetuals: `/hl-tob` or `/hl-mbo`
+* trade.xyz HIP-3: `/hl-tob-xyz` or `/hl-mbo-xyz`, symbols such as `xyz:TSLA`
+* HIP-4 outcome markets: `/hl-tob-hip4` or `/hl-mbo-hip4`, symbols such as `#N`
+
+A HIP-3 plan includes the HIP-4 feed of the same depth. The included feed is still its own connection.
+
+## Start here
+
+* **Need a key?** [Authentication](/traders/authentication) covers Console, the key file, and the handshake.
+* **Already have a key?** Open the [Hyperliquid quick start](/traders/hyperliquid/quick-start) or the [Robinhood Chain quick start](/traders/robinhood-chain/quick-start). A Robinhood reader can stay on the Robinhood Chain pages.
+* **Compare latency?** [Benchmark](/traders/benchmark) races Optimum against the public feed on your own host.
+
+<p class="traders-diagram-note">Copy the <code>ofk_</code> feed key from Console under Feeds → My feeds and keys. Open one compressed WebSocket per feed to <code>nrt</code>, <code>iad</code>, <code>cmh</code>, or <code>lhr</code> on port 443. <code>permessage-deflate</code> is required. The endpoint forwards the first copy of each Hyperliquid or Robinhood Chain message.</p>
+
+<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Subscribe in Console to get one feed key, open a compressed WebSocket to the nearest regional endpoint, and receive Hyperliquid or Robinhood Chain feeds">
   <defs>
     <marker id="o4t-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -19,7 +43,7 @@ Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain seq
   <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">WSS :443</text>
   <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
   <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Console</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Feed key</text>
+  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.4" fill="currentColor">Feed key</text>
   <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">Feeds → My feeds and keys</text>
   <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">one key for active feeds</text>
   <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
@@ -36,24 +60,24 @@ Optimum for Traders delivers Hyperliquid market data and the Robinhood Chain seq
 
 Every regional endpoint reads all of that region's Optimum nodes and forwards the first copy of each message. One connection per feed is enough, and losing a single node does not interrupt your stream.
 
-## Launch feeds
+## Choose a feed {#launch-feeds}
 
-| Chain | Feed | Path | Format | How to consume |
-| --- | --- | --- | --- | --- |
-| [Hyperliquid](/traders/hyperliquid/) | Native Perps (Market by Order) | `/hl-mbo` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | HIP-4 Outcome Markets (Market by Order) | `/hl-mbo-hip4` | Compressed binary frames (v3.4.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | Native Perps (Top of Book & Trades) | `/hl-tob` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Hyperliquid](/traders/hyperliquid/) | HIP-4 Outcome Markets (Top of Book & Trades) | `/hl-tob-hip4` | Compressed binary frames (v3.3.0) | `hlfeed` CLI, Go client library, your own WebSocket client, or optional local UDP multicast |
-| [Robinhood Chain](/traders/robinhood-chain/) | Sequencer feed | `/rh` | Compressed JSON text frames | Any WebSocket client |
+This catalog is the set of feeds. Starting a connection is the quick start for the feed you own.
 
-All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-deflate` compression. Hyperliquid and Robinhood Chain are both served from Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), and London (`lhr`).
+* [Hyperliquid](/traders/hyperliquid/) native perpetuals, top of book and trades: `/hl-tob`, compressed binary frames (v3.3.0)
+* [Hyperliquid](/traders/hyperliquid/) native perpetuals, market by order: `/hl-mbo`, compressed binary frames (v3.4.0)
+* [Hyperliquid](/traders/hyperliquid/) HIP-3, top of book and trades: `/hl-tob-xyz`, compressed binary frames (v3.3.0)
+* [Hyperliquid](/traders/hyperliquid/) HIP-3, market by order: `/hl-mbo-xyz`, compressed binary frames (v3.4.0)
+* [Hyperliquid](/traders/hyperliquid/) HIP-4, top of book and trades: `/hl-tob-hip4`, compressed binary frames (v3.3.0)
+* [Hyperliquid](/traders/hyperliquid/) HIP-4, market by order: `/hl-mbo-hip4`, compressed binary frames (v3.4.0)
+* [Robinhood Chain](/traders/robinhood-chain/) sequencer feed: `/rh`, compressed JSON text frames
+
+All feeds use TCP port 443, the `ofk_` key handshake, and required `permessage-deflate` compression. Hostnames are `turbo-nrt`, `turbo-iad`, `turbo-cmh`, and `turbo-lhr`. [Endpoints](/traders/endpoints) records which feeds were checked on each hostname, and the Store, Console, and CLI labels that still differ from that check.
 
 ## Where to go next
 
-* [Authentication](/traders/authentication) covers getting your feed key in Console, storing it safely, and sending it in the WebSocket handshake.
+* [Hyperliquid quick start](/traders/hyperliquid/quick-start) streams one Hyperliquid feed you own.
+* [Robinhood Chain quick start](/traders/robinhood-chain/quick-start) connects to `/rh` and prints sequencer messages.
 * [Endpoints](/traders/endpoints) lists every regional host, feed path, compression rule, and status code.
-* [Hyperliquid](/traders/hyperliquid/) walks through the feeds, the `hlfeed` CLI, the Go client, optional multicast delivery, and the binary wire format.
-* [Robinhood Chain](/traders/robinhood-chain/) walks through connecting to `/rh` and reading sequencer messages.
-* [Benchmark](/traders/benchmark) is the method for comparing arrival time with the public feed from one host.
+* [Troubleshoot](/traders/help/troubleshoot) covers refused handshakes, lag, and resync.
+* [Benchmark](/traders/benchmark) compares arrival time with the public feed from one host.

@@ -1,38 +1,11 @@
 ---
 title: Hyperliquid quick start
-description: Install the hlfeed CLI, connect with your feed key, and stream native, HIP-3, and HIP-4 Hyperliquid feeds as JSON lines.
+description: Install the hlfeed CLI, connect with your feed key, and stream one Hyperliquid feed you own as JSON lines.
 ---
 
 # Hyperliquid quick start
 
-The `hlfeed` command-line tool connects to any of the six [Hyperliquid feeds](/traders/hyperliquid/) (or several at once), negotiates compression and authentication automatically, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
-
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="hlfeed reads your mode-600 key file, opens a compressed WebSocket to the selected metro, and writes JSON lines for events or rebuilt order books to stdout" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
-  <defs>
-    <marker id="hl-cli-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-      <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
-    </marker>
-  </defs>
-  <line x1="332" y1="124" x2="408" y2="124" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.25" marker-end="url(#hl-cli-arrow)"></line>
-  <text x="370" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">-key-file</text>
-  <line x1="708" y1="124" x2="784" y2="124" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.25" marker-end="url(#hl-cli-arrow)"></line>
-  <text x="746" y="108" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.7" style="text-transform:uppercase">stdout</text>
-  <rect x="24" y="48" width="308" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
-  <text x="178" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">Key file</text>
-  <text x="178" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="400" letter-spacing="-0.4" fill="currentColor">~/.config/optimum-feed.key</text>
-  <text x="178" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">mode 600, one line</text>
-  <text x="178" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">copied from Console</text>
-  <rect x="408" y="48" width="300" height="152" rx="20" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.25"></rect>
-  <text x="558" y="84" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="currentColor" fill-opacity="0.55" style="text-transform:uppercase">CLI</text>
-  <text x="558" y="118" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">hlfeed</text>
-  <text x="558" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.72">deflate + reorder + decode</text>
-  <text x="558" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">nrt · iad · cmh · lhr</text>
-  <rect x="784" y="40" width="292" height="168" rx="20" fill="#B87CFF" fill-opacity="0.07" stroke="#B87CFF" stroke-width="2"></rect>
-  <text x="930" y="80" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#B87CFF" style="text-transform:uppercase">JSON lines</text>
-  <text x="930" y="116" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.5" fill="currentColor">Events or books</text>
-  <text x="930" y="150" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.78">events: add, cancel, trade, quote</text>
-  <text x="930" y="172" text-anchor="middle" font-family="Geist, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="500" fill="currentColor" fill-opacity="0.55">book: top N bid &amp; ask levels</text>
-</svg>
+The `hlfeed` command-line tool connects to a [Hyperliquid feed](/traders/hyperliquid/), negotiates compression and authentication, decodes the binary wire format, and writes one JSON object per line to `stdout` (logs go to `stderr`).
 
 ## 1. Save your feed key
 
@@ -47,9 +20,32 @@ go install github.com/getoptimum/hyperliquid-feed/cmd/hlfeed@latest
 export PATH="$PATH:$(go env GOPATH)/bin"
 ```
 
-## 3. Stream market-by-order events
+Pick the metro nearest your host (`nrt`, `iad`, `cmh`, or `lhr`). `hlfeed -h` in v0.3.2 still describes `lhr` as not generally available. The hostname is `turbo-lhr.getoptimum.io`; see [Endpoints](/traders/endpoints).
 
-Pick the metro nearest your host (`nrt`, `iad`, `cmh`, or `lhr`):
+## Run one example for a feed you own
+
+Each command below uses one `-feed` value. It succeeds only when that plan is active on your key. A top-of-book path does not need market-by-order, and it does not use `-mode book`.
+
+`-symbols` filters what `hlfeed` prints. It does not change the subscription. `block` and channel-wide `status` lines still print. `-mode book` rebuilds books and works only on `mbo`, `mbo-xyz`, and `mbo-hip4`.
+
+The mapping from Store plan to command:
+
+| Store plan | Path | `-feed` | Symbol | First usable output |
+| --- | --- | --- | --- | --- |
+| Native Perps (Market by Order) | `/hl-mbo` | `mbo` | `BTC` | `instrument`, then `add` / `cancel` / `execute` / `trade` |
+| Native Perps (Top of Book & Trades) | `/hl-tob` | `tob` | `BTC` | `instrument`, then `quote` and `trade` |
+| HIP-3 Markets (Market by Order) | `/hl-mbo-xyz` | `mbo-xyz` | `xyz:TSLA` | channel `2` `instrument`, then order events |
+| HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | `tob-xyz` | `xyz:TSLA` | channel `2` `instrument`, then `quote` and `trade` |
+| HIP-4 Outcome Markets (Market by Order) | `/hl-mbo-hip4` | `mbo-hip4` | quoted `#N` | channel `3` `instrument`, then order events |
+| HIP-4 Outcome Markets (Top of Book & Trades) | `/hl-tob-hip4` | `tob-hip4` | quoted `#N` | channel `3` `instrument`, then `quote` and `trade` |
+
+One key opens every feed active on the account. A feed that is not active is refused with HTTP 401 or 403.
+
+<span id="3-stream-market-by-order-events"></span>
+
+### Market by order {#market-by-order}
+
+Native perpetuals, full book:
 
 ```bash
 hlfeed -feed mbo -metro cmh -key-file ~/.config/optimum-feed.key -symbols BTC,ETH
@@ -63,7 +59,7 @@ level=INFO msg=connected url=wss://turbo-cmh.getoptimum.io/hl-mbo
 level=INFO msg="skipping messages until instrument definitions arrive (up to 30 s)"
 ```
 
-On `stdout`, `block` lines arrive immediately; once definitions land, order events and trades stream as one JSON object per line:
+On `stdout`, `block` lines arrive immediately. Once definitions land, order events and trades stream as one JSON object per line:
 
 ```json
 {"type":"block","channel":1,"block":1236449051,"ts":1795766658001015192}
@@ -73,15 +69,17 @@ On `stdout`, `block` lines arrive immediately; once definitions land, order even
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":580851382306592,"price":"61826.0","qty":"0.08087","aggressor":"buy","ts":1795766670757000000}
 ```
 
-In `-mode events` (the default), MBO feeds print `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`; TOB feeds print `instrument`, `quote`, and `trade`. `Heartbeat` and `Snapshot*` frames are not printed to `stdout` (missing heartbeat lines do not mean a stalled connection — `hlfeed` tracks liveness internally and logs reconnects to `stderr`). `-symbols` filters per-instrument events, while `block` and channel-wide `status` lines are always printed.
+In `-mode events` (the default), MBO feeds print `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block`. `Heartbeat` and `Snapshot*` frames are not printed to `stdout`. Missing heartbeat lines do not mean a stalled connection: `hlfeed` tracks liveness and logs reconnects to `stderr`.
 
-* **Expect:** `msg=connected` on `stderr`, immediate `block` lines on `stdout`, then `instrument` followed by `add`/`cancel`/`execute`/`trade`.
-* **If missing:** A local key-file error exits before dialing; HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is listed on that feed — see [Troubleshoot](/traders/help/troubleshoot).
-* **Usable when:** You have received the `instrument` definition and live `add`/`cancel`/`execute`/`trade` lines for your symbol (for reconstructed depth, use `-mode book` below).
+* **Expect:** `msg=connected` on `stderr`, immediate `block` lines on `stdout`, then `instrument` followed by `add` / `cancel` / `execute` / `trade`.
+* **If missing:** A local key-file error exits before dialing. HTTP 401/403 means feed, region, key, or connection-limit refusal. If `block` arrives but no events for a symbol, wait up to one 30-second definition cycle and confirm the symbol is listed on that feed. See [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** You have received the `instrument` definition and live order events for your symbol.
 
-## 4. Stream rebuilt order books
+<span id="4-stream-rebuilt-order-books"></span>
 
-Use `-mode book` (MBO only) to rebuild full order books from snapshots and deltas and print the top `-depth` price levels per side after every block that changed the instrument:
+#### Rebuilt books
+
+Use `-mode book` only on an MBO feed, after the events example works:
 
 ```bash
 hlfeed -feed mbo -metro cmh -key-file ~/.config/optimum-feed.key -mode book -symbols BTC -depth 3
@@ -95,34 +93,20 @@ Allow up to 30 seconds for both the first snapshot (15-second cycle) and the ins
 ```
 
 * **Expect:** `{"type":"status",...,"status":"ready"}` followed by `book` lines on each changing block.
-* **If missing:** Without `-replay`, wait for both the snapshot cycle (~15 s) and the definition cycle (~30 s). If `"status":"resync"` or `"status":"channel_reset"` appears, frames were lost or the publisher restarted; hold reads until the next `"status":"ready"` — see [Troubleshoot](/traders/help/troubleshoot).
+* **If missing:** Without `-replay`, wait for both the snapshot cycle (~15 s) and the definition cycle (~30 s). If `"status":"resync"` or `"status":"channel_reset"` appears, hold reads until the next `"status":"ready"`. See [Resync](/traders/help/troubleshoot#resync).
 * **Usable when:** `"status":"ready"` has been emitted for the instrument and has not been superseded by `"resync"` or `"channel_reset"`.
 
-## 5. Stream top of book, HIP-3, and HIP-4 markets
+<span id="5-stream-top-of-book-hip-3-and-hip-4-markets"></span>
 
-Top of book is `-feed tob` (`/hl-tob`):
+### Top of book {#top-of-book}
+
+Best bid and offer (BBO) is top of book (TOB). Native perpetuals:
 
 ```bash
 hlfeed -feed tob -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC
 ```
 
-HIP-3 (trade.xyz) is a separate feed. Pass `mbo-xyz` or `tob-xyz`, and name symbols with the `xyz:` prefix. This is the shape Console prints on **My feeds and keys** when those feeds are active:
-
-```bash
-hlfeed -feed tob,tob-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC,ETH,xyz:TSLA
-```
-
-HIP-4 outcome markets are `mbo-hip4` and `tob-hip4`, from `hlfeed` v0.3.0. Leave out `-symbols` to see every listed outcome:
-
-```bash
-hlfeed -feed tob-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
-```
-
-HIP-4 symbols start with `#`, so quote them when you filter, for example `-symbols '#N'`. Outcome markets come and go, so replace `#N` with a current symbol from the `instrument` lines that the command above prints. Without the quotes, the shell can treat the rest of the line as a comment.
-
-Full book is `mbo`, `mbo-xyz`, and `mbo-hip4`. Use one depth per market. `mbo` and `tob` of the same market each print every trade.
-
-Example output from `tob` once the instrument definition arrives:
+Example output once the instrument definition arrives:
 
 ```json
 {"type":"instrument","channel":1,"symbol":"BTC","instrument_id":0,"leg1":"BTC","leg2":"USDC","price_exponent":-1,"qty_exponent":-5,"tick_size":"0.1","lot_size":"0.00001"}
@@ -130,9 +114,55 @@ Example output from `tob` once the instrument definition arrives:
 {"type":"trade","channel":1,"symbol":"BTC","instrument_id":0,"trade_id":660144337127107,"price":"61829.0","qty":"0.02588","aggressor":"sell","ts":1795766640974000000}
 ```
 
-* **Expect:** `instrument` first. Top-of-book feeds (`tob`, `tob-xyz`, `tob-hip4`) then print `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade`. Market-by-order feeds (`mbo`, `mbo-xyz`, `mbo-hip4`) print the order events from step 3 instead of `quote`. HIP-3 lines have `"channel":2` and `xyz:` symbols, and HIP-4 lines have `"channel":3` and `#N` symbols.
-* **If missing:** Verify that the feed you passed to `-feed` is active on your key (HTTP 401/403 otherwise), wait up to one 30-second definition cycle, and confirm `xyz:` prefixing for HIP-3 symbols and quoted `#N` for HIP-4 symbols — see [Troubleshoot](/traders/help/troubleshoot).
-* **Usable when:** Your symbol's `instrument` has arrived, plus its first `quote` on a top-of-book feed (`bid` or `ask` may be `null` when that side is empty) or live order events on a market-by-order feed.
+* **Expect:** `instrument`, then `quote` (complete top-of-book state, refreshed at least every 15 s) and `trade`. `bid` or `ask` may be `null` when that side is empty.
+* **If missing:** Confirm `/hl-tob` is active on the key, wait up to one 30-second definition cycle, and see [Troubleshoot](/traders/help/troubleshoot).
+* **Usable when:** The symbol's `instrument` and first `quote` have arrived.
+
+### HIP-3 market by order
+
+trade.xyz only. Name the symbol with the `xyz:` prefix:
+
+```bash
+hlfeed -feed mbo-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols xyz:TSLA
+```
+
+HIP-3 lines use `"channel":2` and `xyz:` symbols. The first usable output is the `instrument` line, then order events for `xyz:TSLA`.
+
+### HIP-3 top of book
+
+```bash
+hlfeed -feed tob-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols xyz:TSLA
+```
+
+The first usable output is the channel `2` `instrument` line, then `quote` and `trade` for `xyz:TSLA`.
+
+### HIP-4 market by order
+
+```bash
+hlfeed -feed mbo-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
+```
+
+Leave out `-symbols` first, so the `instrument` lines show the current `#N` symbols. Then quote one: `-symbols '#N'`. Without the quotes, the shell can treat the rest of the line as a comment. HIP-4 lines use `"channel":3`.
+
+### HIP-4 top of book
+
+```bash
+hlfeed -feed tob-hip4 -metro nrt -key-file ~/.config/optimum-feed.key
+```
+
+Same symbol rule: read a current `#N` from the `instrument` lines, then quote it.
+
+## Several feeds at once
+
+Run this only after each feed in the list works on its own:
+
+```bash
+hlfeed -feed tob,tob-xyz -metro nrt -key-file ~/.config/optimum-feed.key -symbols BTC,xyz:TSLA
+```
+
+`mbo` and `tob` of the same market each print every trade, so a combined run prints those trades twice. Use one depth per market when you do not want that duplicate.
+
+`hlfeed` opens one connection per `-feed` value through `client.SubscribeAll`. A terminal error on one feed, including HTTP 401 or 403, stops the other feeds in that process. Start a feed you do not own only after it is active on the key.
 
 ## Flags reference
 
@@ -141,14 +171,15 @@ Example output from `tob` once the instrument definition arrives:
 | `-feed` | `mbo` | Comma-separated feeds: `mbo`, `mbo-xyz`, `mbo-hip4` (full book), `tob`, `tob-xyz`, `tob-hip4` (top of book). `xyz` is trade.xyz HIP-3, and `hip4` is HIP-4 outcome markets |
 | `-metro` | *(required)* | Regional metro: `nrt`, `iad`, `cmh`, or `lhr` |
 | `-key-file` | *(required)* | Path to a file containing your `ofk_` key on one line |
-| `-mode` | `events` | `events` (every decoded message) or `book` (rebuilt books, MBO only) |
+| `-mode` | `events` | `events` prints `instrument`, `add`, `cancel`, `execute`, `trade`, `reset`, and `block` on MBO, or `instrument`, `quote`, and `trade` on TOB. `book` rebuilds books and is MBO only |
 | `-depth` | `10` | Price levels per side in `-mode book` |
-| `-symbols` | *(all)* | Comma-separated symbols to print, such as `BTC,ETH`, `xyz:TSLA`, or a quoted HIP-4 symbol (`'#N'`) |
+| `-symbols` | *(all)* | Output filter. Comma-separated symbols to print, such as `BTC,ETH`, `xyz:TSLA`, or a quoted HIP-4 symbol (`'#N'`) |
 
 When you stop `hlfeed` with Ctrl-C, it prints a summary line to `stderr` with message, frame, malformed, notice, late-frame, duplicate-frame, and reconnect counts.
 
 ## Next steps
 
+* [Wire format](/traders/hyperliquid/wire-format) documents every binary message layout, including [Quote](/traders/hyperliquid/wire-format#quote) and [OrderExecute](/traders/hyperliquid/wire-format#orderexecute).
+* [Troubleshoot](/traders/help/troubleshoot) covers HTTP 400, [401](/traders/help/troubleshoot#401), [lag](/traders/help/troubleshoot#lag), and [resync](/traders/help/troubleshoot#resync).
+* [Benchmark](/traders/benchmark) compares arrival time with the public feed on your host.
 * [Client library](/traders/hyperliquid/client-library) shows how to consume frames in Go, and a Python example that prints quotes and trades.
-* [Wire format](/traders/hyperliquid/wire-format) documents every binary message layout, JSON line type, and which timestamp to use for latency.
-* [Troubleshoot](/traders/help/troubleshoot) covers HTTP 400, 401, 403, and 503, and startup timing.

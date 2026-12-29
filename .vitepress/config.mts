@@ -163,7 +163,7 @@ function nav() {
 function sidebarTraders() {
   return [
     {
-      text: "Optimum for Traders",
+      text: "Start",
       collapsed: false,
       items: [
         { text: "Overview", link: "/traders/" },
@@ -179,7 +179,6 @@ function sidebarTraders() {
         { text: "Quick start", link: "/traders/hyperliquid/quick-start" },
         { text: "Client library", link: "/traders/hyperliquid/client-library" },
         { text: "Multicast receiver", link: "/traders/hyperliquid/multicast-receiver" },
-        { text: "Wire format", link: "/traders/hyperliquid/wire-format" },
       ],
     },
     {
@@ -188,14 +187,27 @@ function sidebarTraders() {
       items: [
         { text: "Overview", link: "/traders/robinhood-chain/" },
         { text: "Quick start", link: "/traders/robinhood-chain/quick-start" },
-        { text: "Messages", link: "/traders/robinhood-chain/messages" },
       ],
     },
     {
-      text: "Help",
+      text: "Reference",
+      collapsed: false,
+      items: [
+        { text: "Hyperliquid wire format", link: "/traders/hyperliquid/wire-format" },
+        { text: "Robinhood Chain messages", link: "/traders/robinhood-chain/messages" },
+      ],
+    },
+    {
+      text: "Performance",
       collapsed: false,
       items: [
         { text: "Benchmark", link: "/traders/benchmark" },
+      ],
+    },
+    {
+      text: "Support",
+      collapsed: false,
+      items: [
         { text: "Troubleshoot", link: "/traders/help/troubleshoot" },
       ],
     },
