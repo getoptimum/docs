@@ -5,7 +5,7 @@ description: Low-latency Robinhood Chain sequencer feed (/rh) delivered over Opt
 
 # Robinhood Chain
 
-The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through a WebSocket endpoint in Tokyo, Washington, D.C., Columbus, Ohio, or London. Connect to the region closest to your host. The Store card can still say **Tokyo**; the hostnames are on [Endpoints](/traders/endpoints). Optimum reads the official feed in Salt Lake City and Dallas and carries every block to that region's infrastructure, so you receive the first copy of each block once. You connect directly with any WebSocket client and do not run a Robinhood Chain node.
+The Robinhood Chain sequencer feed (`/rh`) delivers the official sequencer feed (`wss://feed.mainnet.chain.robinhood.com`) through a WebSocket endpoint in Tokyo, Washington, D.C., Columbus, Ohio, or London. Connect to the region closest to your host. The Store card can still say **Tokyo**; the hostnames are on [Endpoints](/traders/endpoints). Optimum reads the official feed in Salt Lake City and Dallas and carries each block to that region's infrastructure. On `/rh` you receive the first copy of each payload the relay sees. A lag notice or a reconnect starts you at the live head; see [Messages](/traders/robinhood-chain/messages#continuity). You connect directly with any WebSocket client and do not run a Robinhood Chain node.
 
 <p class="traders-diagram-note">Optimum reads the official Robinhood Chain sequencer feed in Salt Lake City and Dallas, delivers the first copy to regional <code>/rh</code> at <code>nrt</code>, <code>iad</code>, <code>cmh</code>, or <code>lhr</code>, and sends one compressed JSON text frame per block. The handshake uses <code>bearer.ofk_</code> and deflate. An official decoder can read that JSON.</p>
 
@@ -47,7 +47,7 @@ Optimum's `/rh` endpoint delivers the sequencer feed as published, with no execu
 ## Where to go next
 
 * [Quick start](/traders/robinhood-chain/quick-start) connects to `/rh` and prints live sequence numbers and JSON.
-* [Messages](/traders/robinhood-chain/messages) documents the compressed JSON text payload, lag notices, and reconnect behavior.
+* [Messages](/traders/robinhood-chain/messages) documents the compressed JSON text payload, lag notices, and continuity across reconnects.
 * [Troubleshoot](/traders/help/troubleshoot#lag) covers a lag notice and a refused handshake.
 * [Benchmark](/traders/benchmark) compares `/rh` with the public sequencer feed on your host.
 * [Authentication](/traders/authentication) and [Endpoints](/traders/endpoints) cover Console feed keys, regions, and status codes.

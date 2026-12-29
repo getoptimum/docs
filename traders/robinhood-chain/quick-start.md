@@ -61,6 +61,7 @@ URL = "wss://turbo-nrt.getoptimum.io/rh"
 KEY = open(os.path.expanduser("~/.config/optimum-feed.key")).read().strip()
 
 async def main():
+    last = None  # keep last if you reconnect
     async with websockets.connect(
         URL,
         subprotocols=[f"bearer.{KEY}"],
@@ -73,7 +74,14 @@ async def main():
                 print("skipped ahead:", msg)
                 continue
             for entry in msg.get("messages", []):
-                print(entry["sequenceNumber"], entry["blockHash"])
+                seq = entry["sequenceNumber"]
+                if last is not None and seq <= last:
+                    print("repeat:", last, seq)
+                    continue
+                if last is not None and seq != last + 1:
+                    print("gap:", last, seq)
+                last = seq
+                print(seq, entry["blockHash"])
 
 asyncio.run(main())
 ```
@@ -87,13 +95,26 @@ const { homedir } = require("node:os");
 const key = readFileSync(`${homedir()}/.config/optimum-feed.key`, "utf8").trim();
 const ws = new WebSocket("wss://turbo-nrt.getoptimum.io/rh", [`bearer.${key}`]);
 
+let last = null; // keep last if you reconnect
 ws.onmessage = (msg) => {
   const frame = JSON.parse(msg.data);
-  if (frame.type === "lag") return console.warn(`missed ${frame.missed} messages`);
-  for (const m of frame.messages) console.log(m.sequenceNumber, m);
+  if (frame.type === "lag") return console.warn("skipped ahead:", frame);
+  for (const m of frame.messages) {
+    if (last !== null && m.sequenceNumber <= last) {
+      console.warn("repeat:", last, m.sequenceNumber);
+      continue;
+    }
+    if (last !== null && m.sequenceNumber !== last + 1) {
+      console.warn("gap:", last, m.sequenceNumber);
+    }
+    last = m.sequenceNumber;
+    console.log(m.sequenceNumber, m);
+  }
 };
 ws.onclose = (e) => console.log("closed", e.code, e.reason);
 ```
+
+Keep `last` if you reconnect. A new `/rh` connection starts at that relay's live head. See [Continuity, reconnects, and gaps](/traders/robinhood-chain/messages#continuity).
 
 ## Example output
 
@@ -107,8 +128,8 @@ selected: True
 ```
 
 * **Expect:** `selected: True` on connect, followed by advancing `sequenceNumber` values (typically several per second).
-* **If missing:** HTTP 400 means `permessage-deflate` was not negotiated; HTTP 401/403 means key, feed entitlement, region, or connection limit; `selected: False` means a proxy stripped `Sec-WebSocket-Protocol`. If `{"type":"lag",...}` prints, your consumer fell behind and messages were skipped — see [Troubleshoot](/traders/help/troubleshoot).
-* **Usable when:** `selected: True` succeeded and `sequenceNumber` is advancing without `lag` notices.
+* **If missing:** HTTP 400 means `permessage-deflate` was not negotiated; HTTP 401/403 means key, feed entitlement, region, or connection limit; `selected: False` means a proxy stripped `Sec-WebSocket-Protocol`. If `{"type":"lag",...}` prints, your consumer fell behind and messages were skipped. A `gap` or `repeat` line means the next `sequenceNumber` was not one higher than the last one you handled. See [Continuity, reconnects, and gaps](/traders/robinhood-chain/messages#continuity).
+* **Usable when:** `selected: True` succeeded and sequencer frames are arriving. A lag notice or a reconnect can skip or repeat `sequenceNumber` values. Keep the last number you handled across reconnects, and follow [Continuity, reconnects, and gaps](/traders/robinhood-chain/messages#continuity).
 
 Each raw text frame is one JSON object in the official sequencer format:
 
@@ -142,6 +163,6 @@ Each raw text frame is one JSON object in the official sequencer format:
 
 ## Next steps
 
-* [Messages](/traders/robinhood-chain/messages) explains every payload field, [lag notices](/traders/robinhood-chain/messages#lag-notice), and reconnect codes.
+* [Messages](/traders/robinhood-chain/messages) explains every payload field, [lag notices](/traders/robinhood-chain/messages#lag-notice), and [continuity across reconnects](/traders/robinhood-chain/messages#continuity).
 * [Troubleshoot](/traders/help/troubleshoot#lag) covers a lag notice, and [HTTP 401 or 403](/traders/help/troubleshoot#401) covers a refused handshake.
 * [Benchmark](/traders/benchmark) compares `/rh` with the public sequencer feed on your host.
