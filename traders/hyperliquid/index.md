@@ -5,9 +5,11 @@ description: Hyperliquid Level 4 (L4) full order book and Level 1 (L1) top-of-bo
 
 # Hyperliquid feeds
 
-Optimum for Traders delivers six Hyperliquid feeds, split by depth and by market. Native perps are `/hl-mbo` (full order book) and `/hl-tob` (top of book and trades). trade.xyz HIP-3 markets are `/hl-mbo-xyz` and `/hl-tob-xyz`. HIP-4 outcome markets are `/hl-mbo-hip4` and `/hl-tob-hip4`. Each one is its own plan in the Store, and each HIP-3 plan includes the HIP-4 feed of the same depth.
+Optimum for Traders delivers six Hyperliquid feeds, split by depth and by market. Best bid and offer (BBO) — Top of book (TOB): `/hl-tob`, `/hl-tob-xyz`, and `/hl-tob-hip4`. Full depth is market by order: `/hl-mbo`, `/hl-mbo-xyz`, and `/hl-mbo-hip4`. Native perps, trade.xyz HIP-3 (`xyz:*`), and HIP-4 outcome markets (`#N`) are separate plans. Each HIP-3 plan includes the HIP-4 feed of the same depth.
 
-<svg viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens Hyperliquid paths for native perps, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and top of book" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<p class="traders-diagram-note">One feed key opens Hyperliquid paths for native perpetuals, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and at top of book. Each path is its own connection.</p>
+
+<svg class="traders-diagram" viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One feed key opens Hyperliquid paths for native perps, trade.xyz HIP-3 markets, and HIP-4 outcome markets, at full order book and top of book" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
     <marker id="hl-paths-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -45,7 +47,7 @@ Optimum for Traders delivers six Hyperliquid feeds, split by depth and by market
 
 Native paths carry Hyperliquid perpetuals. HIP-3 paths carry trade.xyz markets. HIP-4 paths carry outcome markets. Spot (`@N`) markets are not carried.
 
-In [Console](https://console.getoptimum.xyz/), each feed is its own plan, sold as **Global**. The price of each HIP-3 plan includes the HIP-4 feed of the same depth: `/hl-mbo-xyz` includes `/hl-mbo-hip4`, and `/hl-tob-xyz` includes `/hl-tob-hip4`. You can also buy either HIP-4 feed separately. The included feed is still its own WebSocket connection, with its own connection limit. One `ofk_` key opens every feed active on your account. My feeds lists the URL for each one under **Endpoints** (Tokyo, Ohio, Washington, D.C., or London).
+In [Console](https://console.getoptimum.xyz/), each feed is its own plan, sold as **Global**. The price of each HIP-3 plan includes the HIP-4 feed of the same depth: `/hl-mbo-xyz` includes `/hl-mbo-hip4`, and `/hl-tob-xyz` includes `/hl-tob-hip4`. You can also buy either HIP-4 feed separately. The included feed is still its own WebSocket connection, with its own connection limit. One `ofk_` key opens every feed active on your account. **My feeds** lists Tokyo, Ohio, and Washington, D.C. London (`lhr`) is a live hostname; see [Endpoints](/traders/endpoints).
 
 ## What the feeds carry
 
@@ -80,7 +82,9 @@ The endpoint is open to any WebSocket client, but the wire payload is compressed
 
 ### Next steps
 
-1. **[Quick start (`hlfeed` CLI)](/traders/hyperliquid/quick-start):** Fastest way to verify your key and stream JSON lines or rebuilt order books in a terminal.
-2. **[Client library and direct WebSocket](/traders/hyperliquid/client-library):** Embed the Go `client`, `wire`, and `book` packages in your own process, or review the full checklist for connecting directly with any WebSocket client.
-3. **[Multicast receiver](/traders/hyperliquid/multicast-receiver):** Optional Linux daemon (`tn-edge-recv`) that re-emits unmodified frames as local UDP multicast on `tn0`.
-4. **[Wire format](/traders/hyperliquid/wire-format):** Complete binary and JSON-line reference for building a decoder in any language.
+1. **[Quick start (`hlfeed` CLI)](/traders/hyperliquid/quick-start):** Run one example for a feed you own.
+2. **[Wire format](/traders/hyperliquid/wire-format):** Binary layouts, including [Quote](/traders/hyperliquid/wire-format#quote) and [OrderExecute](/traders/hyperliquid/wire-format#orderexecute), and the rules for a book that is ready again.
+3. **[Troubleshoot](/traders/help/troubleshoot):** Refused handshakes, lag, and resync.
+4. **[Benchmark](/traders/benchmark):** Compare arrival time with the public feed on your host.
+5. **[Client library](/traders/hyperliquid/client-library):** Go packages, or a direct WebSocket client.
+6. **[Multicast receiver](/traders/hyperliquid/multicast-receiver):** Optional. Not required to receive a feed.

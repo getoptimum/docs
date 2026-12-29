@@ -40,7 +40,7 @@ Ensure **Robinhood Chain — Sequencer feed** is active on your account under **
 
 ## 2. Connect and read frames
 
-Connect to the region closest to your host ([Endpoints](/traders/endpoints)). The example below uses Tokyo.
+Connect to the region closest to your host ([Endpoints](/traders/endpoints)). The example below uses Tokyo. The Store card can still say **Tokyo**. On 2026-12-29 an authorized Global key received `/rh` messages at `nrt`, `iad`, `cmh`, and `lhr`.
 
 | Region | URL |
 | --- | --- |
@@ -142,5 +142,6 @@ Each raw text frame is one JSON object in the official sequencer format:
 
 ## Next steps
 
-* [Messages](/traders/robinhood-chain/messages) explains every payload field, lag notices, and reconnect codes.
-* [Troubleshoot](/traders/help/troubleshoot) covers HTTP 400/401/503 errors and close codes 1001 and 1008.
+* [Messages](/traders/robinhood-chain/messages) explains every payload field, [lag notices](/traders/robinhood-chain/messages#lag-notice), and reconnect codes.
+* [Troubleshoot](/traders/help/troubleshoot#lag) covers a lag notice, and [HTTP 401 or 403](/traders/help/troubleshoot#401) covers a refused handshake.
+* [Benchmark](/traders/benchmark) compares `/rh` with the public sequencer feed on your host.

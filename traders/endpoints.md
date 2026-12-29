@@ -7,7 +7,9 @@ description: Regional WebSocket endpoints, feed paths, required compression, fai
 
 Each region has one load-balanced endpoint on TCP port 443. Connect to the hostname, once. The load balancer chooses a server, and that server forwards the first copy of each message it has from the Optimum nodes in the region. Do not pin one address behind the hostname, and do not open a second connection to the same feed to look for a faster server: a second connection uses another slot of that feed's limit, in every region. Connect to the region closest to your host, and pick the path for the feed you want.
 
-<svg viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., Columbus Ohio, or London, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
+<p class="traders-diagram-note">Choose the nearest regional hostname, connect to one Hyperliquid or Robinhood Chain path on port 443, and read the first copy of each message.</p>
+
+<svg class="traders-diagram" viewBox="0 0 1100 248" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Choose the nearest regional endpoint among Tokyo, Washington D.C., Columbus Ohio, or London, connect to a Hyperliquid or Robinhood Chain path on port 443, and receive the first deduplicated copy of every message" style="width:100%;height:auto;max-width:1100px;display:block;margin:1.5rem auto;">
   <defs>
     <marker id="ep-o4t-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 L2.2,5 Z" fill="currentColor" fill-opacity="0.55"></path>
@@ -45,6 +47,8 @@ Each region has one load-balanced endpoint on TCP port 443. Connect to the hostn
 
 All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outbound traffic, allowing TCP 443 to these hostnames is enough.
 
+On 2026-12-29 an authorized Global key received messages on `/rh`, `/hl-tob`, `/hl-mbo`, `/hl-tob-xyz`, and `/hl-mbo-xyz` at `nrt`, `iad`, `cmh`, and `lhr`. That check did not cover HIP-4. Connect to the hostname in the tables. Labels on other products can still differ: the Store sells these feeds as **Global**, the Robinhood Chain card can still say **Tokyo**, Console **My feeds** lists Tokyo, Ohio, and Washington, D.C., and `hlfeed -h` in v0.3.2 still describes `lhr` as not generally available. **My feeds** can also list fewer Robinhood Chain regions than these hostnames. Those flags change the Console display.
+
 ## Feed paths
 
 | Feed | Path | Regions | Example |
@@ -56,6 +60,8 @@ All feeds run on TCP port 443 over TLS (`wss://`). If your firewall filters outb
 | Hyperliquid HIP-3 Markets (Top of Book & Trades) | `/hl-tob-xyz` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob-xyz` |
 | Hyperliquid HIP-4 Outcome Markets (Top of Book & Trades) | `/hl-tob-hip4` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/hl-tob-hip4` |
 | Robinhood Chain sequencer feed | `/rh` | Tokyo (`nrt`), Washington, D.C. (`iad`), Columbus, Ohio (`cmh`), London (`lhr`) | `wss://turbo-nrt.getoptimum.io/rh` |
+
+HIP-4 uses the same four hostnames. The 2026-12-29 stream check did not include `/hl-tob-hip4` or `/hl-mbo-hip4`.
 
 A Robinhood Chain connection uses the infrastructure in that region:
 
@@ -99,3 +105,9 @@ Frames after the gap still have to pass the [order-book recovery rules](/traders
 | **HTTP 503** | Regional server temporarily lost upstream for this feed | Retry this URL with backoff. Another region is a separate URL you open yourself |
 | **WS 1001** | Server is draining or being replaced | Reconnect |
 | **WS 1008** | Key was rotated, revoked, or expired | Check **Feeds → My feeds and keys** in Console and update your key file |
+
+## Next steps
+
+* Hyperliquid: [quick start](/traders/hyperliquid/quick-start), then [wire format](/traders/hyperliquid/wire-format) if you decode frames yourself.
+* Robinhood Chain: [quick start](/traders/robinhood-chain/quick-start), then [messages](/traders/robinhood-chain/messages).
+* Either chain: [Troubleshoot](/traders/help/troubleshoot) and [Benchmark](/traders/benchmark).

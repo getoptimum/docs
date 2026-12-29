@@ -184,3 +184,23 @@ html.dark .dark-mode-only {
   max-width: 32rem;
   height: auto;
 }
+
+/* Traders pages: keep a wide reference table scrollable, and replace a
+   diagram whose labels become unreadable at phone width. */
+.traders-table {
+  overflow-x: auto;
+}
+
+.traders-diagram-note {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .traders-diagram {
+    display: none;
+  }
+
+  .traders-diagram-note {
+    display: block;
+  }
+}
