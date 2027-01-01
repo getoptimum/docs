@@ -796,7 +796,7 @@ async function checkDist(dist) {
 
 async function checkHttp(dist, base) {
   for (const path of [...INDEX_PATHS, ...PAGE_PATHS]) {
-    const response = await fetch(`${base}${path}`, {
+    const response = await fetchWithTimeout(`${base}${path}`, {
       headers: { Accept: "text/markdown, text/plain;q=0.9, */*;q=0.1" },
     });
     const body = await response.text();
@@ -821,7 +821,7 @@ async function checkHttp(dist, base) {
   }
 
   for (const path of HTML_PATHS) {
-    const response = await fetch(`${base}${path}`);
+    const response = await fetchWithTimeout(`${base}${path}`);
     const body = await response.text();
     if (response.status !== 200) {
       throw new Error(`${path}: HTML URL expected 200, got ${response.status}`);
@@ -837,7 +837,7 @@ async function checkHttp(dist, base) {
   await assertResolvableLinks(dist, async (url) => {
     const path = pathOnSite(url);
     const local = path ? `${base}${path}` : url;
-    const response = await fetch(local, { redirect: "follow" });
+    const response = await fetchWithTimeout(local, { redirect: "follow" });
     if (response.status !== 200) {
       throw new Error(`${url}: linked resource returned ${response.status}`);
     }
@@ -903,9 +903,20 @@ async function assertResolvableLinks(dist, checkUrl) {
 async function withPreview(root, fn) {
   const port = 4173;
   const child = spawn(
-    "yarn",
-    ["docs:preview", "--host", "127.0.0.1", "--port", String(port)],
-    { cwd: root, stdio: ["ignore", "pipe", "pipe"] },
+    process.execPath,
+    [
+      join(root, "node_modules/vitepress/bin/vitepress.js"),
+      "preview",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
+    {
+      cwd: root,
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
   );
   let output = "";
   child.stdout.on("data", (chunk) => {
@@ -918,7 +929,7 @@ async function withPreview(root, fn) {
     await waitFor(`http://127.0.0.1:${port}/llms.txt`, child, () => output);
     await fn(`http://127.0.0.1:${port}`);
   } finally {
-    child.kill("SIGTERM");
+    await stopPreview(child);
   }
 }
 
@@ -929,7 +940,8 @@ async function waitFor(url, child, output) {
       throw new Error(`preview exited before serving ${url}\n${output()}`);
     }
     try {
-      const response = await fetch(url);
+      const response = await fetchWithTimeout(url, {}, 2000);
+      await response.arrayBuffer();
       if (response.ok) return;
     } catch {
       // Preview is still starting.
@@ -937,6 +949,38 @@ async function waitFor(url, child, output) {
     await new Promise((resolveFn) => setTimeout(resolveFn, 250));
   }
   throw new Error(`preview did not serve ${url}\n${output()}`);
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+}
+
+async function stopPreview(child) {
+  if (!child.pid || child.exitCode !== null) {
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+    return;
+  }
+  const kill = (signal) => {
+    try {
+      if (process.platform !== "win32") process.kill(-child.pid, signal);
+      else child.kill(signal);
+    } catch {
+      try {
+        child.kill(signal);
+      } catch {
+        // Preview already exited.
+      }
+    }
+  };
+  kill("SIGTERM");
+  const exited = await Promise.race([
+    new Promise((resolveFn) => child.once("exit", () => resolveFn(true))),
+    new Promise((resolveFn) => setTimeout(() => resolveFn(false), 2000)),
+  ]);
+  if (!exited) kill("SIGKILL");
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
 
 const isMain =
@@ -947,13 +991,21 @@ if (isMain) {
   const dist = join(root, ".vitepress/dist");
   const args = process.argv.slice(2);
   const baseFlag = args.find((arg) => arg.startsWith("--base="));
-  if (args.includes("--preview")) {
-    await withPreview(root, (base) => checkHttp(dist, base));
-  } else if (args.includes("--deployed")) {
-    await checkHttp(dist, SITE_URL);
-  } else if (baseFlag) {
-    await checkHttp(dist, baseFlag.slice("--base=".length).replace(/\/$/, ""));
-  } else {
-    await checkDist(dist);
+  try {
+    if (args.includes("--preview")) {
+      await withPreview(root, (base) => checkHttp(dist, base));
+    } else if (args.includes("--deployed")) {
+      await checkHttp(dist, SITE_URL);
+    } else if (baseFlag) {
+      await checkHttp(
+        dist,
+        baseFlag.slice("--base=".length).replace(/\/$/, ""),
+      );
+    } else {
+      await checkDist(dist);
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
   }
 }
