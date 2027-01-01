@@ -26,4 +26,12 @@ lint-spelling:
 	@echo "🧹  Checking for British spelling..."
 	@$(YARN) lint:spelling
 
-.PHONY: run-dev build preview lint lint-markdown lint-spelling
+test:
+	@echo "🧪  Testing Markdown export..."
+	@$(YARN) test
+
+check-llms:
+	@echo "🔎  Checking generated Markdown..."
+	@$(YARN) check:llms
+
+.PHONY: run-dev build preview lint lint-markdown lint-spelling test check-llms

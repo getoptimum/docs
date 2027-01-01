@@ -7,6 +7,9 @@
     "lint": "eslint --fix",
     "lint:md": "markdownlint '**/*.md'",
     "lint:spelling": "sh scripts/fetch-dictionaries.sh && node scripts/check-us-spelling.mjs",
+    "test": "node --test scripts/llms-export.test.mjs",
+    "check:llms": "node scripts/llms-export.mjs --check",
+    "check:llms:preview": "node scripts/llms-export.mjs --preview",
     "format": "prettier --write '**/*.{js,jsx,ts,tsx,json,css,scss}'"
   },
   "devDependencies": {
@@ -24,6 +27,7 @@
     "typescript": "^5.2.2",
     "typescript-eslint": "^8.26.1",
     "vitepress": "^1.6.3",
+    "vitepress-plugin-llms": "^1.16.0",
     "vue-eslint-parser": "^10.1.1",
     "wrangler": "^4.144.0"
   },
