@@ -132,7 +132,8 @@ function normalizeHtmlPath(pathname) {
   const trimmed = pathname.replace(/\/+$/, "");
   if (trimmed === "/traders") return "/traders/";
   if (trimmed === "/traders/hyperliquid") return "/traders/hyperliquid/";
-  if (trimmed === "/traders/robinhood-chain") return "/traders/robinhood-chain/";
+  if (trimmed === "/traders/robinhood-chain")
+    return "/traders/robinhood-chain/";
   return trimmed;
 }
 
@@ -161,16 +162,28 @@ export async function generateLlmsExport({
     await mkdir(dirname(dest), { recursive: true });
     await writeFile(dest, exported.markdown);
     if (page.mdPath.endsWith("/index.md")) {
-      const alias = join(outDir, `${page.mdPath.slice(1, -"/index.md".length)}.md`);
+      const alias = join(
+        outDir,
+        `${page.mdPath.slice(1, -"/index.md".length)}.md`,
+      );
       await mkdir(dirname(alias), { recursive: true });
       await writeFile(alias, exported.markdown);
     }
     pages.push({ ...page, ...exported });
   }
 
-  await writeFile(join(outDir, "llms.txt"), renderRootLlms({ title, description, siteUrl, pages }));
-  await writeFile(join(outDir, "traders", "llms.txt"), renderTradersLlms({ siteUrl, pages }));
-  await writeFile(join(outDir, "llms-full.txt"), renderLlmsFull({ siteUrl, pages }));
+  await writeFile(
+    join(outDir, "llms.txt"),
+    renderRootLlms({ title, description, siteUrl, pages }),
+  );
+  await writeFile(
+    join(outDir, "traders", "llms.txt"),
+    renderTradersLlms({ siteUrl, pages }),
+  );
+  await writeFile(
+    join(outDir, "llms-full.txt"),
+    renderLlmsFull({ siteUrl, pages }),
+  );
 
   return pages;
 }
@@ -269,7 +282,33 @@ function mapOutsideFences(text, fn) {
 }
 
 function stripHtmlComments(text) {
-  return text.replace(/<!--[\s\S]*?-->/g, "");
+  let out = text;
+  while (out.includes("<!--")) {
+    const next = stripHtmlCommentsOnce(out);
+    if (next === out) return next.replaceAll("<!--", "");
+    out = next;
+  }
+  return out;
+}
+
+function stripHtmlCommentsOnce(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const start = text.indexOf("<!--", i);
+    if (start === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, start);
+    const end = text.indexOf("-->", start + 4);
+    if (end === -1) {
+      out += text.slice(start + 4);
+      break;
+    }
+    i = end + 3;
+  }
+  return out;
 }
 
 function convertContainers(text) {
@@ -295,7 +334,7 @@ function convertDiagramNotes(text) {
 }
 
 function convertSvg(text, source) {
-  return text.replace(/<svg\b[\s\S]*?<\/svg>/gi, (svg) => {
+  return replaceElements(text, "svg", (svg) => {
     const label = svg.match(/\baria-label="([^"]+)"/);
     if (!label) {
       throw new Error(`${source}: SVG diagram is missing aria-label`);
@@ -305,7 +344,7 @@ function convertSvg(text, source) {
 }
 
 function convertVideo(text, siteUrl) {
-  return text.replace(/<video\b[\s\S]*?<\/video>/gi, (video) => {
+  return replaceElements(text, "video", (video) => {
     const poster = video.match(/\bposter="([^"]+)"/);
     const source = video.match(/<source\b[^>]*\bsrc="([^"]+)"/);
     const lines = ["Video: recorded demonstration, for illustration only."];
@@ -316,35 +355,191 @@ function convertVideo(text, siteUrl) {
 }
 
 function stripVueMarkup(text) {
-  return text
-    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
-    .replace(/<style\b[\s\S]*?<\/style>/gi, "")
-    .replace(/<\/?(?:ClientOnly|template|script|style)\b[^>]*>/gi, "");
+  let out = text;
+  for (const name of ["script", "style"]) {
+    while (out.toLowerCase().includes(`<${name}`)) {
+      const next = stripElement(out, name);
+      out = next === out ? stripNeedle(next, `<${name}`) : next;
+    }
+  }
+  return stripTagsByName(
+    out,
+    new Set(["clientonly", "template", "script", "style"]),
+  );
 }
 
 function htmlToMarkdown(html) {
   return decodeEntities(
-    html
-      .replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
-      .replace(/<[^>]+>/g, "")
-      .replace(/\s+/g, " ")
-      .trim(),
+    stripAllTags(replaceCodeTags(html)).replace(/\s+/g, " ").trim(),
   );
 }
 
 function decodeEntities(text) {
   return text
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function stripNeedle(text, needle) {
+  let out = text;
+  const lowerNeedle = needle.toLowerCase();
+  while (true) {
+    const at = out.toLowerCase().indexOf(lowerNeedle);
+    if (at === -1) return out;
+    out = `${out.slice(0, at)}${out.slice(at + needle.length)}`;
+  }
+}
+
+function findOpenTag(text, from, name) {
+  const lower = text.toLowerCase();
+  const needle = `<${name}`;
+  let i = from;
+  while (i < text.length) {
+    const at = lower.indexOf(needle, i);
+    if (at === -1) return -1;
+    const next = lower[at + needle.length];
+    if (next === undefined || next === ">" || next === "/" || /\s/.test(next))
+      return at;
+    i = at + needle.length;
+  }
+  return -1;
+}
+
+function replaceElements(text, name, onBlock) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const start = findOpenTag(text, i, name);
+    if (start === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, start);
+    const closeNeedle = `</${name}`;
+    const closeAt = text.toLowerCase().indexOf(closeNeedle, start + 1);
+    if (closeAt === -1) {
+      out += text.slice(start);
+      break;
+    }
+    const gt = text.indexOf(">", closeAt + closeNeedle.length);
+    const end = gt === -1 ? text.length : gt + 1;
+    out += onBlock(text.slice(start, end));
+    i = end;
+  }
+  return out;
+}
+
+function stripElement(text, name) {
+  let out = text;
+  while (true) {
+    const start = findOpenTag(out, 0, name);
+    if (start === -1) return out;
+    const closeNeedle = `</${name}`;
+    const closeAt = out.toLowerCase().indexOf(closeNeedle, start + 1);
+    if (closeAt === -1) {
+      const gt = out.indexOf(">", start);
+      out =
+        gt === -1
+          ? out.slice(0, start)
+          : `${out.slice(0, start)}${out.slice(gt + 1)}`;
+      continue;
+    }
+    const gt = out.indexOf(">", closeAt + closeNeedle.length);
+    out = `${out.slice(0, start)}${gt === -1 ? "" : out.slice(gt + 1)}`;
+  }
+}
+
+function stripTagsByName(text, names) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf("<", i);
+    if (lt === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, lt);
+    const gt = text.indexOf(">", lt + 1);
+    if (gt === -1) {
+      out += text.slice(lt);
+      break;
+    }
+    const raw = text
+      .slice(lt + 1, gt)
+      .trim()
+      .replace(/^\//, "");
+    const tag = raw.split(/\s/)[0].toLowerCase();
+    if (!names.has(tag)) out += text.slice(lt, gt + 1);
+    i = gt + 1;
+  }
+  return out;
+}
+
+function replaceCodeTags(html) {
+  let out = "";
+  let i = 0;
+  const lower = html.toLowerCase();
+  while (i < html.length) {
+    const start = findOpenTag(html, i, "code");
+    if (start === -1) {
+      out += html.slice(i);
+      break;
+    }
+    out += html.slice(i, start);
+    const openEnd = html.indexOf(">", start);
+    if (openEnd === -1) {
+      out += html.slice(start);
+      break;
+    }
+    const closeAt = lower.indexOf("</code", openEnd + 1);
+    if (closeAt === -1) {
+      out += html.slice(openEnd + 1);
+      break;
+    }
+    const closeEnd = html.indexOf(">", closeAt);
+    out += `\`${html.slice(openEnd + 1, closeAt)}\``;
+    i = closeEnd === -1 ? html.length : closeEnd + 1;
+  }
+  return out;
+}
+
+function stripAllTags(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf("<", i);
+    if (lt === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, lt);
+    const gt = text.indexOf(">", lt + 1);
+    if (gt === -1) break;
+    i = gt + 1;
+  }
+  return out;
+}
+
+function pathOnSite(url, siteUrl = SITE_URL) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin !== new URL(siteUrl).origin) return null;
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return null;
+  }
 }
 
 function rewriteLinks(text, page, siteUrl) {
-  return text.replace(/(!?\[[^\]]*]\()([^)\s]+)((?:\s+"[^"]*")?\))/g, (_, start, href, end) => {
-    return `${start}${rewriteHref(href, page, siteUrl)}${end}`;
-  });
+  return text.replace(
+    /(!?\[[^\]]*]\()([^)\s]+)((?:\s+"[^"]*")?\))/g,
+    (_, start, href, end) => {
+      return `${start}${rewriteHref(href, page, siteUrl)}${end}`;
+    },
+  );
 }
 
 export function rewriteHref(href, page, siteUrl = SITE_URL) {
@@ -354,7 +549,9 @@ export function rewriteHref(href, page, siteUrl = SITE_URL) {
   const hashIndex = href.indexOf("#");
   const path = hashIndex === -1 ? href : href.slice(0, hashIndex);
   const hash = hashIndex === -1 ? "" : href.slice(hashIndex);
-  const resolved = path.startsWith("/") ? path : resolveRelative(page.htmlPath, path);
+  const resolved = path.startsWith("/")
+    ? path
+    : resolveRelative(page.htmlPath, path);
   const traders = pageByHtmlPath(resolved);
   if (traders) return `${mdUrl(traders, siteUrl)}${hash}`;
   return `${siteUrl}${resolved}${hash}`;
@@ -417,7 +614,9 @@ async function assertNoUnlistedTradersMarkdown(srcDir) {
     );
   });
   if (extra.length > 0) {
-    throw new Error(`Traders Markdown is not on the public allowlist: ${extra.join(", ")}`);
+    throw new Error(
+      `Traders Markdown is not on the public allowlist: ${extra.join(", ")}`,
+    );
   }
 }
 
@@ -540,16 +739,22 @@ async function checkDist(dist) {
       throw new Error(`${page.htmlPath}: HTML page is missing from the build`);
     }
     if (!html.includes(`href="${mdUrl(page)}"`)) {
-      throw new Error(`${page.htmlPath}: HTML head is missing alternate Markdown link`);
+      throw new Error(
+        `${page.htmlPath}: HTML head is missing alternate Markdown link`,
+      );
     }
     if (!html.includes('rel="describedby"')) {
-      throw new Error(`${page.htmlPath}: HTML head is missing describedby llms.txt link`);
+      throw new Error(
+        `${page.htmlPath}: HTML head is missing describedby llms.txt link`,
+      );
     }
   }
 
   const validatorHome = await readFile(join(dist, "index.html"), "utf8");
   if (validatorHome.includes("markdown-copy-buttons")) {
-    throw new Error("/: Traders Markdown buttons leaked onto the validator home page");
+    throw new Error(
+      "/: Traders Markdown buttons leaked onto the validator home page",
+    );
   }
 
   const llms = await readFile(join(dist, "llms.txt"), "utf8");
@@ -558,7 +763,11 @@ async function checkDist(dist) {
   }
 
   const full = await readFile(join(dist, "llms-full.txt"), "utf8");
-  if (!full.includes(`Scope: the ${TRADERS_PAGES.length} public Traders sidebar pages`)) {
+  if (
+    !full.includes(
+      `Scope: the ${TRADERS_PAGES.length} public Traders sidebar pages`,
+    )
+  ) {
     throw new Error("llms-full.txt is missing its scope statement");
   }
   for (const page of TRADERS_PAGES) {
@@ -568,7 +777,8 @@ async function checkDist(dist) {
   }
 
   await assertResolvableLinks(dist, async (url) => {
-    const path = url.slice(SITE_URL.length);
+    const path = pathOnSite(url);
+    if (!path) throw new Error(`${url}: linked URL is not on ${SITE_URL}`);
     if (/\.(?:md|txt|png|mp4)$/.test(path)) {
       await readFile(join(dist, path.replace(/^\//, "")), "utf8");
       return;
@@ -595,9 +805,16 @@ async function checkHttp(dist, base) {
     }
     const type = response.headers.get("content-type") || "";
     if (type.includes("text/html")) {
-      throw new Error(`${path}: served HTML (${type}), not a text Markdown or plain file`);
+      throw new Error(
+        `${path}: served HTML (${type}), not a text Markdown or plain file`,
+      );
     }
-    if (type && !/(text\/plain|text\/markdown|text\/x-markdown|application\/octet-stream)/i.test(type)) {
+    if (
+      type &&
+      !/(text\/plain|text\/markdown|text\/x-markdown|application\/octet-stream)/i.test(
+        type,
+      )
+    ) {
       throw new Error(`${path}: unsuitable content type ${type}`);
     }
     assertTextBody(path, body);
@@ -611,12 +828,15 @@ async function checkHttp(dist, base) {
     }
     const type = response.headers.get("content-type") || "";
     if (!type.includes("text/html") || !body.includes("<html")) {
-      throw new Error(`${path}: HTML URL did not return an HTML page (${type})`);
+      throw new Error(
+        `${path}: HTML URL did not return an HTML page (${type})`,
+      );
     }
   }
 
   await assertResolvableLinks(dist, async (url) => {
-    const local = url.startsWith(SITE_URL) ? `${base}${url.slice(SITE_URL.length)}` : url;
+    const path = pathOnSite(url);
+    const local = path ? `${base}${path}` : url;
     const response = await fetch(local, { redirect: "follow" });
     if (response.status !== 200) {
       throw new Error(`${url}: linked resource returned ${response.status}`);
@@ -624,7 +844,10 @@ async function checkHttp(dist, base) {
     const type = response.headers.get("content-type") || "";
     const body = await response.text();
     if (local.endsWith(".md") || local.endsWith(".txt")) {
-      if (type.includes("text/html") || body.trimStart().startsWith("<!DOCTYPE html")) {
+      if (
+        type.includes("text/html") ||
+        body.trimStart().startsWith("<!DOCTYPE html")
+      ) {
         throw new Error(`${url}: linked Markdown fell back to HTML`);
       }
     }
@@ -658,7 +881,9 @@ async function assertResolvableLinks(dist, checkUrl) {
   const seen = new Set();
   for (const file of files) {
     const body = await readFile(file, "utf8");
-    for (const match of body.matchAll(/\[[^\]]*]\((https:\/\/docs\.getoptimum\.xyz[^)\s]+)\)/g)) {
+    for (const match of body.matchAll(
+      /\[[^\]]*]\((https:\/\/docs\.getoptimum\.xyz[^)\s]+)\)/g,
+    )) {
       const url = match[1].split("#")[0];
       if (seen.has(url)) continue;
       seen.add(url);
@@ -714,7 +939,9 @@ async function waitFor(url, child, output) {
   throw new Error(`preview did not serve ${url}\n${output()}`);
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain =
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const dist = join(root, ".vitepress/dist");

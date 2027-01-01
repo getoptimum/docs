@@ -131,8 +131,10 @@ describe("Traders Markdown export", () => {
         "",
         '<svg role="img" aria-label="Key then socket"><rect /></svg>',
         "",
-        "<script setup>const secret = 1</script>",
+        "<script setup>const secret = 1</script >",
         "<ClientOnly>hidden</ClientOnly>",
+        "<!-<!-- hidden -->-> still-visible",
+        '<p class="traders-diagram-note">Keep &amp;lt; and <code>ofk_</code>.</p>',
         "",
       ].join("\n"),
     );
@@ -142,7 +144,10 @@ describe("Traders Markdown export", () => {
     const overview = await readFile(join(outDir, "traders/index.md"), "utf8");
     assert.match(overview, /Copy the `ofk_` key/);
     assert.match(overview, /Diagram: Key then socket/);
+    assert.match(overview, /Keep &lt; and `ofk_`/);
     assert.doesNotMatch(overview, /internal note/);
+    assert.doesNotMatch(overview, /<!--/);
+    assert.match(overview, /still-visible/);
     assert.doesNotMatch(overview, /<svg\b/);
     assert.doesNotMatch(overview, /<script\b/);
     assert.doesNotMatch(overview, /ClientOnly/);
