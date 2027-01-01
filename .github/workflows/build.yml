@@ -27,5 +27,14 @@ jobs:
       - name: Install dependencies
         run: yarn install
 
+      - name: Test Markdown export
+        run: make test
+
       - name: Build
         run: make build
+
+      - name: Check generated Markdown
+        run: make check-llms
+
+      - name: Preview Markdown GETs
+        run: yarn check:llms:preview

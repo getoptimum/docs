@@ -212,3 +212,37 @@ html.dark .dark-mode-only {
     display: block;
   }
 }
+
+.traders-llms-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.traders-llms-bar .markdown-copy-buttons {
+  width: auto;
+  margin-bottom: 0;
+}
+
+.traders-llms-bar .markdown-copy-buttons-inner {
+  margin: 0;
+}
+
+.traders-llms-bar .dropdown-menu {
+  left: auto;
+  right: 0;
+}
+
+@media (max-width: 640px) {
+  .traders-llms-bar {
+    justify-content: flex-start;
+  }
+
+  .traders-llms-bar .dropdown-menu {
+    left: 0;
+    right: auto;
+  }
+}

@@ -65,6 +65,9 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Test Markdown export
+        run: make test
+
       - name: Build
         run: make build
 
@@ -75,6 +78,7 @@ jobs:
         run: |
           test -f .vitepress/dist/index.html \
             || { echo "::error::.vitepress/dist/index.html missing; build produced no site"; exit 1; }
+          make check-llms
 
       - name: Deploy
         env:
@@ -96,3 +100,6 @@ jobs:
           echo "::error::docs.getoptimum.xyz did not serve a 200 after the deploy."
           echo "::error::Check the Worker has a custom domain AND a DNS record; a binding without a record resolves to nothing."
           exit 1
+
+      - name: Verify deployed Markdown and llms.txt
+        run: node scripts/llms-export.mjs --deployed

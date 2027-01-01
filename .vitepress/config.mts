@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { generateLlmsExport, mdUrl, pageBySource } from '../scripts/llms-export.mjs'
 
 const { BASE: base = "/" } = process.env;
 const gateway = "https://getoptimum.github.io/optimum-gateway/versions/latest"
@@ -39,10 +40,22 @@ export default defineConfig({
     math: true,
   },
   srcExclude: [
-    "README.md"
+    "README.md",
+    "plan.md",
+    "traders/_samples/**",
   ],
   sitemap: {
     hostname: siteUrl,
+  },
+
+  async buildEnd(siteConfig) {
+    await generateLlmsExport({
+      srcDir: siteConfig.srcDir,
+      outDir: siteConfig.outDir,
+      siteUrl,
+      title: siteConfig.site.title,
+      description: siteConfig.site.description,
+    });
   },
 
   // og:url, og:title and og:description are per page, so they cannot live in the
@@ -57,8 +70,15 @@ export default defineConfig({
     const title = pageData.frontmatter.title || pageData.title || siteData.title;
     const description =
       pageData.frontmatter.description || pageData.description || siteData.description;
+    const tradersPage = pageBySource(pageData.relativePath);
     return [
       ["link", { rel: "canonical", href: url }],
+      ...(tradersPage
+        ? ([
+            ["link", { rel: "alternate", type: "text/markdown", href: mdUrl(tradersPage, siteUrl) }],
+            ["link", { rel: "describedby", type: "text/plain", href: `${siteUrl}/traders/llms.txt` }],
+          ] as [string, Record<string, string>][])
+        : []),
       ["meta", { property: "og:url", content: url }],
       ["meta", { property: "og:title", content: title }],
       ["meta", { property: "og:description", content: description }],
@@ -209,6 +229,7 @@ function sidebarTraders() {
       collapsed: false,
       items: [
         { text: "Troubleshoot", link: "/traders/help/troubleshoot" },
+        { text: "AI & Markdown", link: "/traders/ai-features" },
       ],
     },
   ];
